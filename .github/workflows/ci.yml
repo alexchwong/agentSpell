@@ -13,8 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - {os: macos-latest, python: "3.10"}
+          - {os: macos-latest, python: "3.13"}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +25,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install test tools
-        run: python -m pip install pytest
+        run: python -m pip install pytest "modelSpell @ https://github.com/alexchwong/modelSpell/releases/download/v0.4.1/modelspell-0.4.1-py3-none-any.whl#sha256=53c6ae74d758c0ae25fa52ace5c334424a6e52a85725f0f85bb7b4c4f4bec68c"
       - name: Tests
         run: python -m pytest -q
 

@@ -105,7 +105,7 @@ def assemble(stage: Path, kind: str, ms_wheel_src: Path | None) -> tuple[Path, d
     examples = ROOT / "agentspell" / "resources"
     if examples.is_dir():
         for path in sorted(examples.rglob("*")):
-            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".py":
+            if path.is_file() and "__pycache__" not in path.parts and path.name != "__init__.py":
                 rel = path.relative_to(examples)
                 out = top / "examples" / rel
                 out.parent.mkdir(parents=True, exist_ok=True)
@@ -159,7 +159,10 @@ def smoke(zip_path: Path, version: str) -> None:
         project.mkdir()
         (project / "use_it.py").write_text(
             "import agentspell, modelspell\n"
-            "print(agentspell.__version__, modelspell.__version__)\n"
+            "from agentspell import Agent, run\n"
+            "from agentspell.paths import example_path\n"
+            "a = Agent.generic(); r = Agent.load(example_path('reviewer/AGENT.md'))\n"
+            "print(agentspell.__version__, modelspell.__version__, a.id, r.id)\n"
             "assert agentspell.__file__.find('consumer') < 0\n",
             encoding="utf-8")
         out = subprocess.run([str(py), "use_it.py"], cwd=project, check=True, env=env,
