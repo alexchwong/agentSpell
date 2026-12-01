@@ -68,3 +68,9 @@ def test_cli_version():
     out = subprocess.run([sys.executable, "-m", "agentspell", "--version"], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
     assert out.strip() == f"agentspell {backend._version()}"
+
+
+def test_operator_skill_frontmatter():
+    from agentspell.skills import WorkerSkill
+    s = WorkerSkill.from_bytes((ROOT / "release_root" / "SKILL.md").read_bytes(), label="SKILL.md")
+    assert s.name == "agentspell" and "self" in s.description

@@ -282,9 +282,9 @@ class Job:
         st = self.state
         if self.terminal:
             return False
-        if not any(e.get("turn") == turn_id for e in st["history"]) and turn_id not in st.get("counted_turns", []):
+        if turn_id not in st.setdefault("counted_turns", []):
             st["turns"] += 1
-            st.setdefault("counted_turns", []).append(turn_id)
+            st["counted_turns"].append(turn_id)
             self._account(reply)
         self.emit("reply", turn=turn_id, kind=reply.kind, calls=len(reply.calls), reason=reply.reason)
         if reply.kind == "invalid":

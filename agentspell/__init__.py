@@ -19,11 +19,12 @@ from .engine import Limits
 from .errors import (AgentSpellError, CapabilityError, DefinitionError, PreflightError, SchemaError,
                      SubmissionError)
 from .result import RunResult
+from .selfroute import Exchange, advance_self, result_self, show_self, start_self, stop_self
 from .skills import WorkerSkill, load_skill
 
 __all__ = [
     "__version__", "Agent", "WorkerSkill", "load_skill", "Document", "Capability", "capability",
     "excerpt_reader", "Limits", "ModelBinding", "model", "run", "StopHandle", "RunResult",
     "AgentSpellError", "DefinitionError", "PreflightError", "SchemaError", "SubmissionError",
-    "CapabilityError",
+    "CapabilityError", "start_self", "advance_self", "show_self", "stop_self", "result_self", "Exchange",
 ]

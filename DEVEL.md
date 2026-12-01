@@ -51,3 +51,24 @@ modelSpell digest, a clean source tree and the absence of credential-like string
 | `main-package.yml` | push to `main` | tests, final ZIP from the event SHA + smoke + check; uploads `agentSpell-main-<sha>` |
 
 No workflow tags or publishes. Assistants never push to or merge into `main`.
+
+## Code map
+
+| Module | Role |
+|---|---|
+| `agent.py`, `skills.py` | `AGENT.md` (fenced JSON metadata) and worker `SKILL.md` (declarative frontmatter subset) loaders |
+| `documents.py`, `capabilities.py`, `schema.py` | evidence, host capabilities (+ built-in `read_excerpt`), JSON Schema subset |
+| `prepare.py` | preflight shared by Python, CLI and (later) the workbench: eligibility = agent requests ∩ host grants, minus `local_only` withholding; skill prerequisites |
+| `engine.py` | the one runner: turn budget, tool-batch rules, repair, Stop, deadline, results |
+| `api_route.py` | modelSpell adapter and blocking `run()` |
+| `selfroute.py`, `cli.py` | self route job directory, atomic reply claims, views, recovery; `agentspell` CLI |
+| `release_root/SKILL.md` | operator skill shipped at the ZIP root for coding-assistant hosts |
+
+## Tests
+
+`python -m pytest` (no network, no credentials):
+
+- `test_definitions.py` — loaders, unsupported forms, ordered skills, duplicates, prerequisites, prose cannot grant tools.
+- `test_api_route.py` — modelSpell route against a scripted `openai_compat` server: two calls in one turn, recoverable errors, oversized batch, `CapabilityError` vs unexpected exception, truncation, limits, Stop, JSON contract, `local_only`, harness.
+- `test_self_route.py` — self exchange: IDs, duplicates, stale/wrong-run/late replies, Stop, resume, scoped large content, snapshots, locality, deadline, concurrent claims, crash after dispatch intent and after claim (real subprocesses), CLI stdin/file.
+- `test_build.py` — wheel contents, reproducibility, pin, installer checksum refusal, operator skill frontmatter.

@@ -102,12 +102,12 @@ def assemble(stage: Path, kind: str, ms_wheel_src: Path | None) -> tuple[Path, d
     shutil.copyfile(ROOT / "LICENSE", top / "LICENSE")
     (top / "licenses").mkdir()
     (top / "licenses" / "modelSpell-LICENSE").write_bytes(_licence_from_wheel(ms_wheel))
-    examples = ROOT / "agentspell" / "resources"
-    if examples.is_dir():
-        for path in sorted(examples.rglob("*")):
+    res = ROOT / "agentspell" / "resources"
+    for src_root, dest_root in ((res / "examples", top / "examples"),
+                                (res / "agents", top / "examples" / "agents")):
+        for path in sorted(src_root.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts and path.name != "__init__.py":
-                rel = path.relative_to(examples)
-                out = top / "examples" / rel
+                out = dest_root / path.relative_to(src_root)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, out)
     from agentspell_build import _version
