@@ -28,6 +28,14 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 | 2026-12-02 | M2 | `pytest` 55 passed (Python 3.13 Linux; API route against a scripted openai_compat server) | pass |
 | 2026-12-02 | M1 | `pytest`; `build_release.py --kind dev --smoke` (Python 3.13, Linux): offline venv install from ZIP, import from separate project | pass |
 
+## Phone trial input (M3)
+
+| Item | Value |
+|---|---|
+| Dev ZIP | `agentspell-0.1.0-393f82a.zip` (built from `devel` @ `393f82a`, clean tree) |
+| SHA-256 | `125ba5661d214cbb6844fc9b5af842c8a34d89136406b0db44fd65386bf2ad2f` |
+| Assistant dry run | 2026-12-02, Claude Code cloud workspace, fresh install from the ZIP, synthetic note: start + 2 advances, 2 excerpts dispatched, succeeded, 0 owner interventions; late reply refused (exit 3). Not the owner trial. |
+
 ## Open items and owner decisions
 
 - **Phone trial pending (M3).** Owner runs the dev ZIP on a phone-accessible host with one prompt; record host/version, CLI invocations, host actions, owner interventions (target 0) here.
