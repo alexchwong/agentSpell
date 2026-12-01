@@ -1,0 +1,11 @@
+# Package metadata is defined in _build/agentspell_build.py (standard-library PEP 517 backend,
+# no build requirements, so installs work offline). Version: agentspell/_version.py.
+[build-system]
+requires = []
+build-backend = "agentspell_build"
+backend-path = ["_build"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: needs a real model endpoint or credential (never run in CI)"]
+addopts = "-m 'not live'"

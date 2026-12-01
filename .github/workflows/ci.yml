@@ -25,3 +25,15 @@ jobs:
         run: python -m pip install pytest
       - name: Tests
         run: python -m pytest -q
+
+  package-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build dev ZIP and install it offline in a clean venv
+        run: python scripts/build_release.py --kind dev --smoke
+      - name: Check artifact
+        run: python scripts/check_artifact.py dist/agentspell-*.zip --expect-commit "$GITHUB_SHA"
