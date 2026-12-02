@@ -18,7 +18,7 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 | 2 | Callable agent | done (deterministic): loaders, skill selection, generic agent, preflight, snapshots, capabilities, bounded loop, Stop, results, modelSpell adapter, example harness. Live OpenRouter trial pending (needs owner credential). |
 | 3 | Early self feasibility and recovery | normal-path phone trial **passed** on dev `393f82a` (ChatGPT sandbox host, 0 owner interventions); P1 fixes applied. Recovery trial (interrupt/resume/duplicate/after-Stop) still to be run live on the PR candidate. |
 | 4 | Browser workbench | done: `agentspell ui` / release `ui.py`; agent select/upload/edit, ordered skills, evidence (inline or tool-only), tools, model listing, route, locality ("Keep within this host" for self), Check/Run/Stop/Rerun, answer first, tool calls with match counts, events, run details with digests, self pending turn + pasted reply, credential-free report with quote audit. Checked in headless Chrome (no console errors). |
-| 5 | PR candidate to release | not started |
+| 5 | PR candidate to release | in progress: qualification tooling (`scripts/qualify.py`), CHANGELOG; PR opened for the candidate artifact |
 
 ## Verification log
 

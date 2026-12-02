@@ -76,3 +76,18 @@ No workflow tags or publishes. Assistants never push to or merge into `main`.
 - `test_ui.py` — workbench auth and Host checks, uploads, preflight errors, API run, edited agent provenance, Stop, self pending turn and pasted reply, credential-free report.
 - `test_audit_and_meta.py` — quote audit classes, excerpt match counts and page locators, parenthesised labels.
 - `test_build.py` — wheel contents, reproducibility, pin, installer checksum refusal, operator skill frontmatter.
+
+## Verification commands
+
+```bash
+python -m pytest                                                     # deterministic suite (CI)
+python scripts/build_release.py --kind dev --smoke                   # wheel + ZIP + clean offline install
+python scripts/check_artifact.py dist/agentspell-*.zip --expect-commit "$(git rev-parse HEAD)"
+OPENROUTER_API_KEY=... python scripts/qualify.py api --model <author/slug> --provider <slug> --out qual/api-1 papers/*.txt
+python scripts/qualify.py collect --pytest --label "<candidate>" --job qual/api-1/noskill --job qual/api-1/skill \
+    --job <self-noskill-job> --job <self-skill-job> --out qual/report.json   # one JSON report
+agentspell audit-quotes --job <job-dir>                              # quote audit for one run
+```
+
+`--endpoint lmstudio --base-url http://127.0.0.1:1234/v1` runs the same API trial on a local model
+when one is available. A failed attempt stays recorded; rerun into a new `--out` directory.

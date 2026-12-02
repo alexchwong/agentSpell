@@ -192,6 +192,7 @@ def run(agent, task: str, *, model: ModelBinding | None = None, context=(), capa
     if job_dir is not None:
         store = DirStore(Path(job_dir))
         write_json(Path(job_dir) / "job.json", spec.summary())
+        (Path(job_dir) / "instructions.txt").write_text(spec.instructions(), encoding="utf-8")
     else:
         store = MemoryStore()
     job = Job(spec, store, stop_check=lambda: stop.stopped, on_event=on_event)
