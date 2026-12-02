@@ -13,7 +13,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-REQUIRED = ("SKILL.md", "install.py", "LICENSE", "MANIFEST.json", "SHA256SUMS",
+REQUIRED = ("SKILL.md", "install.py", "ui.py", "tools/qualify.py", "LICENSE", "MANIFEST.json", "SHA256SUMS",
             "licenses/modelSpell-LICENSE")
 SECRET_PATTERNS = [
     re.compile(rb"sk-or-v1-[0-9a-f]{20,}"),

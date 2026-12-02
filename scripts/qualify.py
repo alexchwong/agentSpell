@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Qualification helpers: run the paired API trial, and aggregate every trial into one JSON report.
 
-    # paired API trial (with and without the quote-evidence skill) on OpenRouter
+    # paired API trial (with and without the quote-evidence skill) on OpenRouter.
+    # In an extracted release this file is agentspell/tools/qualify.py: run it with agentspell/.venv/bin/python.
     OPENROUTER_API_KEY=... python scripts/qualify.py api --model <author/slug> --provider <slug> \
         --out qual/api paper1.txt paper2.txt ...
 
@@ -115,6 +116,21 @@ def _pairs(jobs: list[dict]) -> list[dict]:
     return out
 
 
+def _source() -> dict:
+    """Identify the build: MANIFEST.json in an extracted release, else the git checkout."""
+    m = ROOT / "MANIFEST.json"
+    if m.is_file():
+        d = json.loads(m.read_text(encoding="utf-8"))
+        return {"from": "release MANIFEST.json", **d.get("source", {}),
+                "agentspell_wheel_sha256": d.get("wheels", {}).get("agentspell", {}).get("sha256")}
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+                                check=True).stdout.strip()
+    except Exception:
+        commit = None
+    return {"from": "git checkout", "commit": commit}
+
+
 def cmd_collect(args) -> int:
     from agentspell import __version__
     import modelspell
@@ -123,10 +139,11 @@ def cmd_collect(args) -> int:
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "agentspell": __version__, "modelspell": modelspell.__version__,
         "python": platform.python_version(), "platform": platform.platform(),
-        "source_commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-                                        text=True).stdout.strip() or None,
+        "source": _source(),
     }
-    if args.pytest:
+    if args.pytest and not (ROOT / "tests").is_dir():
+        report["deterministic"] = {"skipped": "no tests/ here (extracted release); CI covers the offline suite"}
+    elif args.pytest:
         p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=ROOT,
                            capture_output=True, text=True)
         report["deterministic"] = {"returncode": p.returncode,
@@ -141,7 +158,7 @@ def cmd_collect(args) -> int:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text + "\n", encoding="utf-8")
     print(text)
-    ok = report.get("deterministic", {}).get("returncode", 0) == 0 and all(j.get("status") == "succeeded" for j in jobs)
+    ok = report.get("deterministic", {}).get("returncode", 0) in (0, None) and all(j.get("status") == "succeeded" for j in jobs)
     return 0 if ok else 1
 
 

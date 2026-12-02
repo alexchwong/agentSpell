@@ -99,6 +99,8 @@ def assemble(stage: Path, kind: str, ms_wheel_src: Path | None) -> tuple[Path, d
         src = ROOT / "release_root" / name
         if src.is_file():
             shutil.copyfile(src, top / name)
+    (top / "tools").mkdir()
+    shutil.copyfile(ROOT / "scripts" / "qualify.py", top / "tools" / "qualify.py")
     shutil.copyfile(ROOT / "LICENSE", top / "LICENSE")
     (top / "licenses").mkdir()
     (top / "licenses" / "modelSpell-LICENSE").write_bytes(_licence_from_wheel(ms_wheel))
