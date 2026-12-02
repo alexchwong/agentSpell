@@ -24,6 +24,7 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 
 | Date | Commit | What | Result |
 |---|---|---|---|
+| 2026-12-02 | guide 2nd ed. | `pytest` 90 passed; owner guide reissued for remaining gates (detailed laptop/OpenRouter phase); `tools/qualify.py models`, `providers`, `check` (classified documentation by `compare_artifacts.py`) | pass |
 | 2026-12-02 | docs/tooling | `pytest` 89 passed; README/NEWS/DEVEL/.clinerules aligned with other Spell repos; `tools/qualify.py` shipped in the ZIP; `compare_artifacts.py`; `publish.yml`. `compare_artifacts.py` vs `af35414`-equivalent build: documentation_only | pass |
 | 2026-12-02 | audit fix | `pytest` 87 passed; dev ZIP smoke incl. installed self job + bare `audit-quotes` | pass |
 | 2026-12-02 | M4 | `pytest` 83 passed; workbench driven in headless Chrome: API run (scripted server) and self run with locality | pass |

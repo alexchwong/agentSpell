@@ -162,6 +162,57 @@ def cmd_collect(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_models(args) -> int:
+    from modelspell import Endpoint, list_models
+    ms = [m for m in list_models(Endpoint("openrouter"))
+          if m.supports_tools and (m.context_length or 0) >= args.min_context
+          and (args.free or not m.id.endswith(":free"))]
+    print(f"{'model (author/slug)':55} {'context':>9}  US$ per 1M tokens in / out")
+    for m in sorted(ms, key=lambda m: m.id):
+        pr = m.pricing
+        cost = "" if not pr or pr.prompt is None else f"{pr.prompt * 1e6:8.2f} / {(pr.completion or 0) * 1e6:.2f}"
+        print(f"{m.id:55} {m.context_length or 0:>9}  {cost}")
+    print(f"{len(ms)} tool-capable models with context >= {args.min_context}")
+    return 0
+
+
+def cmd_providers(args) -> int:
+    from modelspell import Endpoint, list_providers
+    ps = list_providers(Endpoint("openrouter"), args.model)
+    print(f"{'provider slug':32} {'tools':6} {'context':>9}  name")
+    for p in ps:
+        tools = "tools" if "tools" in p.supported_parameters else "-"
+        print(f"{str(p.slug):32} {tools:6} {p.context_length or 0:>9}  {p.name}")
+    ok = [p.slug for p in ps if p.slug and "tools" in p.supported_parameters]
+    print(f"use one of: {', '.join(ok)}" if ok else "no provider supports tools for this model: choose another model")
+    return 0 if ok else 1
+
+
+def cmd_check(args) -> int:
+    """G6 verdict from a collect report of the paired API runs."""
+    r = json.loads(Path(args.report).read_text(encoding="utf-8"))
+    runs = [x for x in r["runs"] if x.get("route") == "modelspell"]
+    ok = True
+    for x in runs:
+        skills = [s["name"] for s in x.get("skills") or []] or ["(no skill)"]
+        c = x.get("counters") or {}
+        q = (x.get("quote_audit") or {}).get("counts", {})
+        print(f"{x['status']:16} {','.join(skills):16} turns={c.get('turns')} tool_calls={c.get('tool_calls')} "
+              f"quotes exact={q.get('exact')} normalised={q.get('normalised')} "
+              f"dehyphenated={q.get('dehyphenated')} unmatched={q.get('unmatched')}")
+        ok &= x["status"] == "succeeded"
+    pairs = [p for p in r.get("pairs", []) if p["route"] == "modelspell"]
+    for p in pairs:
+        checks = {k: v for k, v in p.items() if k.startswith(("same", "procedure"))}
+        print("pair:", "  ".join(f"{k}={v}" for k, v in checks.items()))
+        ok &= all(checks.values())
+    skill = [x for x in runs if x.get("skills")]
+    quoted = bool(skill) and sum((skill[0]["quote_audit"]["counts"].get(k) or 0) for k in ("exact", "normalised")) > 0
+    ok &= len(runs) == 2 and len(pairs) == 1 and quoted
+    print("G6:", "PASS" if ok else "NOT PASSED (keep this attempt and see the troubleshooting table)")
+    return 0 if ok else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -183,8 +234,23 @@ def main(argv=None) -> int:
     c.add_argument("--label", default="")
     c.add_argument("--out")
     c.set_defaults(fn=cmd_collect)
+    m = sub.add_parser("models", help="list tool-capable OpenRouter models")
+    m.add_argument("--min-context", type=int, default=128000)
+    m.add_argument("--free", action="store_true", help="include :free variants")
+    m.set_defaults(fn=cmd_models)
+    pv = sub.add_parser("providers", help="list a model's OpenRouter providers and their tool support")
+    pv.add_argument("model")
+    pv.set_defaults(fn=cmd_providers)
+    k = sub.add_parser("check", help="G6 verdict from a collect report")
+    k.add_argument("report")
+    k.set_defaults(fn=cmd_check)
     args = ap.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except Exception as e:  # report cleanly; never print credentials
+        from agentspell._util import sanitise_error
+        print(f"error: {sanitise_error(e, 1000)}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

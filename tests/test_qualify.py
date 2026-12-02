@@ -38,3 +38,21 @@ def test_paired_api_and_collect(tmp_path, capsys):
     assert {p["route"] for p in rep["pairs"]} == {"modelspell", "self"}
     for p in rep["pairs"]:
         assert p["same_tools"] and p["same_output_contract"] and p["procedure_only_when_selected"]
+
+
+def test_check_verdict(tmp_path, capsys):
+    q = runpy.run_path(str(ROOT / "scripts" / "qualify.py"))
+    paper = tmp_path / "paper.txt"
+    paper.write_text("PHF6 mutations were detected in 3% of carriers.")
+    script = [text_reply("Plain review."),
+              tool_reply([("x", "read_excerpt", {"source": "paper.txt", "query": "3%"})]),
+              text_reply('Finding: "PHF6 mutations were detected in 3%" [paper.txt]')]
+    with FakeServer(script) as srv:
+        assert q["main"](["api", "--endpoint", "openai_compat", "--base-url", srv.url, "--model", "m",
+                          "--out", str(tmp_path / "api"), str(paper)]) == 0
+    rep = tmp_path / "r.json"
+    q["main"](["collect", "--job", str(tmp_path / "api" / "noskill"), "--job", str(tmp_path / "api" / "skill"),
+               "--out", str(rep)])
+    capsys.readouterr()
+    assert q["main"](["check", str(rep)]) == 0
+    assert "G6: PASS" in capsys.readouterr().out

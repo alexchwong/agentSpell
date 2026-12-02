@@ -111,10 +111,13 @@ python scripts/compare_artifacts.py OLD.zip NEW.zip                     # does a
 Live qualification (owner; from an extracted release, `tools/qualify.py` beside `install.py`):
 
 ```bash
+agentspell/.venv/bin/python agentspell/tools/qualify.py models                # tool-capable models, prices
+agentspell/.venv/bin/python agentspell/tools/qualify.py providers <author/slug> # providers with tool support
 OPENROUTER_API_KEY=... agentspell/.venv/bin/python agentspell/tools/qualify.py api \
     --model <author/slug> --provider <slug> --out qual/api-1 papers/*.txt
 agentspell/.venv/bin/python agentspell/tools/qualify.py collect --label "<candidate sha>" \
     --job qual/api-1/noskill --job qual/api-1/skill --job <self jobs...> --out qual/report.json
+agentspell/.venv/bin/python agentspell/tools/qualify.py check qual/report.json   # G6 PASS / NOT PASSED
 ```
 
 `--endpoint lmstudio --base-url http://127.0.0.1:1234/v1` runs the same trial on a local model. A

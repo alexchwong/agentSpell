@@ -88,257 +88,281 @@ def table(rows, widths, header=True, shade=None):
 
 W = A4[0] - 36 * mm
 
-# ------------------------------------------------------------------------------------------
-p("agentSpell 0.1.0: owner release guide", H1)
-p("What you need to do before v0.1.0 is released, in order. Written 2 December 2026 for "
-  "<b>alexchwong/agentSpell</b>, PR #1 (devel → main).", SUB)
 
-p("In short", H2)
-p("The build is finished and its automated checks pass. Your paired self trial on the phone already "
-  "qualified the self route and the quote-evidence skill. Four live checks remain that only you can run, "
-  "because they need your phone host, your GitHub sign-in or your OpenRouter key. After those, you merge, "
-  "the final package is built automatically, and you approve publication.")
+# ------------------------------------------------------------------------------------------
+p("agentSpell 0.1.0: owner guide to the remaining release tasks", H1)
+p("Reissued 2 December 2026, after the G5 recovery and G8 download trials. Covers only what is left "
+  "for <b>alexchwong/agentSpell</b> PR #1 (devel → main). Supersedes the first edition.", SUB)
+
+p("What is left", H2)
+p("All phone-host trials are done. What remains needs your laptop and your OpenRouter key (part A), "
+  "then GitHub actions that only you can take (part B). The builder (Claude) records each result and "
+  "verifies the final package.")
 table([
-    ["Step", "What", "Where", "Time"],
-    ["1", "Download the candidate from GitHub Actions on iPhone (G8)", "iPhone, Safari", "5 min"],
-    ["2", "Self recovery trial (G5)", "Phone host (fresh session)", "15 min"],
-    ["3", "API paired trial and developer example (G6, G7)", "Laptop + OpenRouter key", "30 min"],
-    ["4", "Collect one report; send it to the builder (G9)", "Laptop, then chat", "10 min"],
-    ["5", "One-time GitHub settings: protect main, create the release environment", "github.com (desktop site)", "10 min"],
-    ["6", "Merge PR #1 (G10)", "github.com", "5 min"],
-    ["7", "Builder verifies the final main artifact (G11)", "Chat prompt", "5 min"],
-    ["8", "Approve publication of v0.1.0 (G12)", "github.com Actions", "5 min"],
-], [12 * mm, 88 * mm, 48 * mm, W - 148 * mm])
+    ["Step", "What", "Gate", "Where", "Time"],
+    ["A1–A5", "Prepare the laptop: Python, poppler, candidate, papers, key with a spending cap", "", "Laptop", "20 min"],
+    ["A6", "Choose a tool-capable model and one provider", "", "Laptop", "10 min"],
+    ["A7", "Paired API trial: reviewer without and with quote-evidence", "G6", "Laptop", "10–20 min"],
+    ["A8", "Developer example: two reviews, then a critique", "G7", "Laptop", "10–20 min"],
+    ["A9", "Check the results and send them to the builder", "G9", "Laptop, chat", "10 min"],
+    ["B1", "One-time GitHub settings: protect main, create the release environment", "", "github.com", "10 min"],
+    ["B2", "Merge PR #1", "G10", "github.com", "5 min"],
+    ["B3", "Builder verifies the final main artifact", "G11", "Chat", "5 min"],
+    ["B4", "Approve publication of v0.1.0", "G12", "github.com", "5 min"],
+], [16 * mm, 92 * mm, 14 * mm, 26 * mm, W - 148 * mm])
 
 p("Where things stand", H2)
 table([
     ["Gate", "Requirement", "State"],
-    ["G1", "CI green on the candidate (tests on Linux/macOS × Python 3.10–3.13, candidate build, offline install matrix, installed-CLI smoke)", "Done"],
-    ["G2", "Candidate rebuilt byte-identical on four OS/Python combinations and outside CI", "Done"],
-    ["G3", "Self, paired: reviewer without / with quote-evidence on a phone host, 0 interventions", "Done (af35414)"],
-    ["G4", "Bare <font name='DVM'>audit-quotes</font> on a real host", "Done (af35414)"],
-    ["G5", "Self recovery live: lost context + <font name='DVM'>show</font>, duplicate reply, reply after Stop", "You (step 2)"],
-    ["G6", "API paired trial on OpenRouter", "You (step 3)"],
-    ["G7", "Developer example: two reviews, then a critique", "You (step 3)"],
-    ["G8", "Candidate downloaded from GitHub Actions on iPhone", "You (step 1)"],
-    ["G9", "Qualification report recorded in docs/STATUS.md", "You + builder (step 4)"],
-    ["G10", "Merge approval", "You (step 6)"],
-    ["G11", "Final main artifact verified against the qualified candidate", "Builder (step 7)"],
-    ["G12", "Publication approval and public hash check", "You (step 8)"],
-], [14 * mm, 120 * mm, W - 134 * mm], shade={1: GOOD, 2: GOOD, 3: GOOD, 4: GOOD})
+    ["G1, G2", "CI green; candidate byte-reproducible on four OS/Python combinations and outside CI", "Done"],
+    ["G3, G4", "Self paired trial (without/with skill); bare audit-quotes on a real host", "Done (af35414)"],
+    ["G5", "Self recovery: lost context + show, duplicate reply, reply after Stop", "Done (1adc58f)"],
+    ["G8", "Candidate downloaded from GitHub Actions and attached to a fresh host", "Done (1adc58f)"],
+    ["G6", "Paired API trial on OpenRouter", "You: A7"],
+    ["G7", "Developer example from a clean project", "You: A8"],
+    ["G9", "Qualification report (self part already collected)", "You + builder: A9"],
+    ["G10–G12", "Merge, final artifact check, publication", "You + builder: part B"],
+], [20 * mm, 118 * mm, W - 138 * mm], shade={1: GOOD, 2: GOOD, 3: GOOD, 4: GOOD})
+note("<b>Which candidate:</b> use the one in the newest “Current candidate” comment on PR #1. It must be "
+     "built from this edition’s commit or later: earlier candidates lack the <font name='DVM'>qualify.py "
+     "models</font>, <font name='DVM'>providers</font> and <font name='DVM'>check</font> commands used in part A. "
+     "The package itself is unchanged from the builds you already qualified; the builder confirms that in "
+     "each comment, so your earlier results carry over.")
 
-p("Which candidate to use", H2)
-p("Use the candidate named in the <b>newest “Current candidate” comment on PR #1</b>. It gives the "
-  "commit, the artifact name and the ZIP SHA-256. Every commit to devel produces a new candidate, "
-  "including documentation-only commits such as the one that added this guide. That does not "
-  "invalidate earlier trials: <font name='DVM'>scripts/compare_artifacts.py</font> classifies the "
-  "difference, and only a <i>payload_changed</i> verdict means a live trial must be repeated. The builder "
-  "states that verdict in each candidate comment.")
-note("<b>Rule of thumb:</b> run steps 1–3 on one candidate and quote its ZIP SHA-256 in every report. "
-     "Don’t worry if a newer candidate appears later from documentation commits; the builder confirms "
-     "the payload is unchanged before you merge.")
+p("Decision needed from you", H3)
+p("The G5 trial showed two small CLI rough edges: <font name='DVM'>agentspell result</font> on an "
+  "unfinished job exits 1 instead of reporting progress, and <font name='DVM'>agentspell stop</font> exits 1 "
+  "even though the Stop worked. Fixing them now changes the qualified package and means repeating G3 and "
+  "G5. The builder recommends <b>deferring both to 0.1.1</b>. Tell the builder your choice when you send "
+  "the A9 results.")
 
 # ------------------------------------------------------------------------------------------
-p("Step 1. Download the candidate on iPhone (G8)", H2)
-p("The plan requires that you can get the unpublished candidate yourself, without the builder sending it. "
-  "The GitHub mobile app does not show workflow artifacts, so use Safari while signed in to GitHub.")
-steps([
-    "Open <font name='DVM'>github.com/alexchwong/agentSpell/pull/1</font> and find the newest “Current candidate” comment. Note its workflow run number and ZIP SHA-256.",
-    "Open <font name='DVM'>github.com/alexchwong/agentSpell/actions/runs/&lt;run number&gt;</font>.",
-    "Scroll to <b>Artifacts</b> and tap <font name='DVM'>agentSpell-candidate-pr1-&lt;sha&gt;</font>. Safari downloads an outer ZIP that GitHub creates.",
-    "In the Files app, tap the downloaded ZIP to extract it. The folder holds <font name='DVM'>agentspell-0.1.0-&lt;sha&gt;.zip</font> (the installer ZIP), two wheels, MANIFEST.json and SHA256SUMS.",
-    "Use the inner <font name='DVM'>agentspell-0.1.0-&lt;sha&gt;.zip</font> in step 2 and step 3. Do not attach the outer GitHub ZIP.",
-])
-p("Record for G8: the date, that the download worked on iPhone, and the inner ZIP name. If it fails, note "
-  "what happened; the builder can still send you a byte-identical copy, but G8 stays open.", SMALL)
+story.append(CondPageBreak(120 * mm))
+p("Part A. Laptop and OpenRouter (G6, G7, G9)", H2)
+p("Work in a terminal on macOS or Linux. On Windows, use an Ubuntu terminal under WSL2; your Windows "
+  "Downloads folder is <font name='DVM'>/mnt/c/Users/&lt;you&gt;/Downloads</font> there. Every command "
+  "below is typed into the same terminal window, in order. Lines starting with "
+  "<font name='DVM'>#</font> are comments.")
 
-# ------------------------------------------------------------------------------------------
-p("Step 2. Self recovery trial (G5)", H2)
-p("Start a <b>fresh</b> session on your phone host (the ChatGPT sandbox you used before, or another "
-  "host that can run Python). Attach the inner candidate ZIP and two or three of the PHF6 PDFs (fewer "
-  "papers keep it quick; recovery behaviour does not depend on the corpus). Send this prompt, "
-  "replacing the SHA-256:")
-code("""Install the attached agentSpell candidate ZIP (SHA-256 <paste>) following its SKILL.md,
-then run a recovery qualification on the self route with the packaged reviewer, --grant
-read_excerpt and the attached papers (convert with plain pdftotext). Drive every turn yourself;
-do not ask me anything until the end. Use a separate job directory for each part.
-
-A. Lost context: start a job and read its first request, then deliberately discard it. Run
-   `agentspell show` in the job directory and answer only from what show prints. Finish the job.
-B. Duplicate: in a new job, submit the same reply file for turn t1 twice. Confirm the second
-   advance prints a duplicate notice and executes nothing (tool_calls must not increase).
-   Then finish the job.
-C. After Stop: in a new job, answer t1 with a tool call, then run `agentspell stop` while t2 is
-   pending, then submit a reply for t2. Confirm exit code 3, status cancelled, and that no
-   further tool ran.
-
-For each part report: every agentspell command with its exit code and any notice; the
-`agentspell result --no-events` status, counters and outputs (id, name, status); and the
-number of times you needed me. Finally run `agentspell audit-quotes` in job A, then return
-the three job directories as one ZIP plus a short summary.""")
-p("What a pass looks like", H3)
+p("A1. Check Python (3.10 or newer)", H3)
+code("""python3 --version""")
 bullets([
-    "A: <font name='DVM'>show</font> prints a full request (instructions and all messages), and the job ends <i>succeeded</i>.",
-    "B: the second submission reports a duplicate; the job’s tool-call count equals the number of distinct calls; the job still ends <i>succeeded</i>.",
-    "C: the late reply is refused with exit code 3; the result is <i>cancelled</i> and lists only the t1 tool calls.",
-    "Zero owner interventions across A–C. Keep the returned ZIP for step 4.",
+    "Shows 3.10, 3.11, 3.12 or 3.13: continue.",
+    "macOS often ships 3.9. Install a current Python: <font name='DVM'>brew install python@3.12</font> "
+    "(then use <font name='DVM'>python3.12</font> in place of <font name='DVM'>python3</font> in A3), or the "
+    "installer from python.org.",
+    "Ubuntu/WSL: <font name='DVM'>sudo apt install python3 python3-venv</font>.",
 ])
 
-# ------------------------------------------------------------------------------------------
-p("Step 3. API paired trial and developer example (G6, G7)", H2)
-p("Run this on your laptop (macOS, Linux or WSL2, Python 3.10+). The sandbox the builder works in cannot "
-  "reach OpenRouter, and your key should stay on your machine.")
-p("Prepare", H3)
+p("A2. Install pdftotext (poppler)", H3)
+code("""# macOS
+brew install poppler
+# Ubuntu / WSL
+sudo apt install poppler-utils
+# check
+pdftotext -v""")
+
+p("A3. Get and install the candidate", H3)
+p("Download the candidate ZIP: from the GitHub Actions artifact as in G8 (unzip GitHub’s outer ZIP and use "
+  "the inner <font name='DVM'>agentspell-0.1.0-&lt;sha&gt;.zip</font>), or the copy the builder sent. Then:")
 code("""mkdir -p ~/agentspell-qual && cd ~/agentspell-qual
-python3 -m zipfile -e ~/Downloads/agentspell-0.1.0-<sha>.zip .
-shasum -a 256 ~/Downloads/agentspell-0.1.0-<sha>.zip   # must equal the PR comment
-python3 agentspell/install.py                          # offline install
-mkdir -p papers
-for f in ~/path/to/PHF6/*.pdf; do
+ZIP=~/Downloads/agentspell-0.1.0-<sha>.zip      # adjust the name
+shasum -a 256 "$ZIP"                             # Linux/WSL: sha256sum "$ZIP"
+#   -> must equal the SHA-256 in the newest PR #1 "Current candidate" comment
+python3 -m zipfile -e "$ZIP" .
+python3 agentspell/install.py
+#   -> "verified 14 files", then "agentSpell installed: agentspell 0.1.0"
+PY="$PWD/agentspell/.venv/bin/python"
+AS="$PWD/agentspell/.venv/bin/agentspell"
+"$AS" --version""")
+p("If install.py cannot create the virtual environment on Ubuntu/WSL, install "
+  "<font name='DVM'>python3-venv</font> (A1) and rerun it.", SMALL)
+
+p("A4. Convert the papers", H3)
+p("Use the same nine PHF6 PDFs as before. Plain <font name='DVM'>pdftotext</font> keeps reading order "
+  "and page breaks; do <b>not</b> use <font name='DVM'>-layout</font>.")
+code("""mkdir -p papers
+for f in ~/path/to/PHF6-pdfs/*.pdf; do
   pdftotext "$f" "papers/$(basename "${f%.pdf}").txt"
 done
-read -rs OPENROUTER_API_KEY && export OPENROUTER_API_KEY   # typed, not shown
-PY=agentspell/.venv/bin/python""")
-p("<font name='DVM'>pdftotext</font> comes from poppler (<font name='DVM'>brew install poppler</font> on "
-  "macOS). Use plain <font name='DVM'>pdftotext</font>, not <font name='DVM'>-layout</font>.", SMALL)
-p("Choose a tool-capable model and one provider", H3)
-p("OpenRouter tool turns need a single pinned provider. The easiest way to pick one is the workbench: "
-  "<font name='DVM'>agentspell/.venv/bin/agentspell ui --open</font>, set Endpoint to openrouter, press "
-  "<b>List</b> beside Model (entries marked “tools” support tool calls), choose a model, then press "
-  "<b>List</b> beside Provider and note a provider slug marked “tools”. Closing the workbench "
-  "(Ctrl-C) is fine afterwards. This also lets you check the workbench against a real model "
-  "if you want to: run one reviewer job there and download its report.")
-p("Run", H3)
-code("""# G6: reviewer without and with quote-evidence, same evidence, tools and limits
-$PY agentspell/tools/qualify.py api --model <author/slug> --provider <provider-slug> \\
-    --out qual/api-1 papers/*.txt
+ls -l papers                  # nine .txt files, none of them tiny
+head -c 600 papers/<one>.txt  # readable sentences, not garbage""")
+p("Spaces and parentheses in file names are fine. If a file comes out nearly empty, that PDF is a scan; "
+  "leave it out and mention it in A9.", SMALL)
 
-# G7: developer example from a clean project: two reviews, then a critique of the first
-mkdir -p clean && cd clean
-../$PY ../agentspell/examples/harness.py --endpoint openrouter --model <author/slug> \\
-    --provider <provider-slug> ../papers/*.txt | tee ../qual/harness-1.txt
-cd ..""")
+p("A5. Make a capped OpenRouter key and load it", H3)
+steps([
+    "On openrouter.ai, check you have credit (Settings → Credits). US$10 is ample.",
+    "Create a new key for this trial (Settings → Keys → Create key), and set a <b>credit limit</b> on it, for "
+    "example US$5. A runaway job then cannot spend more than that.",
+    "Copy the key. In the terminal, type the line below, press Enter, then paste the key and press Enter. "
+    "Nothing is shown while you paste; that is intended.",
+])
+code("""read -rs OPENROUTER_API_KEY && export OPENROUTER_API_KEY
+[ -n "$OPENROUTER_API_KEY" ] && echo "key loaded" """)
+p("The key lives only in this terminal session. It is never written to the job files or reports. Do not "
+  "paste it into chat. If you open a new terminal later, repeat this step and redefine "
+  "<font name='DVM'>PY</font> and <font name='DVM'>AS</font> from A3.", SMALL)
+
+# ------------------------------------------------------------------------------------------
+p("A6. Choose a model and one provider", H3)
+p("The reviewer calls a tool, so the model must support tool calls, and OpenRouter tool turns must be "
+  "pinned to one provider that supports tools. Prefer a strong general model with at least 128k context; "
+  ":free variants are hidden because they are heavily rate-limited.")
+code(""""$PY" agentspell/tools/qualify.py models | less      # q to quit; or | grep -i <name>""")
+p("Pick a model ID from the left column (<font name='DVM'>author/slug</font>), then list its providers:")
+code("""MODEL=<author/slug>
+"$PY" agentspell/tools/qualify.py providers "$MODEL"
+#   -> last line: "use one of: <slug>, <slug>"
+PROVIDER=<one of those slugs>""")
 bullets([
-    "Cost is bounded: each run stops at 12 model turns, so the API trial makes at most 24 model "
-    "requests and the example at most 36 (both up to 4,000–6,000 output tokens each).",
-    "If an attempt fails (provider error, rate limit), keep it and rerun into a new directory "
-    "(<font name='DVM'>--out qual/api-2</font>). A failed attempt is evidence too; never overwrite it.",
-    "Pass for G6: both runs <i>succeeded</i>, the tools offered and output contract match, and the skill "
-    "run quotes its findings (checked in step 4). Pass for G7: the harness prints three successful runs, "
-    "and the critique’s context lists the first review while the second review’s does not.",
+    "If the last line says no provider supports tools, choose another model.",
+    "Prices are US$ per million tokens. Each run sends at most 12 model turns; with excerpts capped at "
+    "8,000 characters a run usually stays well under 300k input tokens. At $3 per million input tokens "
+    "that is under about US$1 per run, and part A is four or five runs.",
+    "Prefer the visual route? <font name='DVM'>\"$AS\" ui --open</font> opens the workbench; press "
+    "<b>List</b> beside Model and beside Provider (entries marked “tools”). Stop it with Ctrl-C.",
 ])
 
 # ------------------------------------------------------------------------------------------
-p("Step 4. Collect one report and hand it to the builder (G9)", H2)
-code("""python3 -m zipfile -e ~/Downloads/<step-2 job ZIP>.zip qual/self-recovery
-$PY agentspell/tools/qualify.py collect --label "candidate <sha>" \\
-    --job qual/api-1/noskill --job qual/api-1/skill \\
-    --job qual/self-recovery/<job A> --job qual/self-recovery/<job B> --job qual/self-recovery/<job C> \\
-    --out qual/report.json""")
-p("The report gathers every run’s status, agent and skill digests, tools offered, tool calls with match "
-  "counts, counters and a quote audit. It also compares the paired API runs: same agent, tools, output "
-  "contract and limits, and the procedure present only when selected. It contains no credentials. "
-  "Job C is <i>cancelled</i> by design, so the command exits non-zero; that is expected.")
-p("Then send the builder <font name='DVM'>qual/report.json</font>, "
-  "<font name='DVM'>qual/harness-1.txt</font>, the host’s summary from step 2 and your G8 note, with:")
-code("""Read the attached qualification report, harness output and recovery summary for candidate
-<sha>. Record G5-G9 in docs/STATUS.md with evidence, tick PR #1, and confirm with
-compare_artifacts.py that the current candidate's payload equals the qualified one.
-Do not merge or publish.""")
-note("Keep the trace ZIPs and extracted paper text private. The builder records summaries and digests, "
-     "not the papers.")
-
-# ------------------------------------------------------------------------------------------
-p("Step 5. One-time GitHub settings", H2)
-p("These are repository settings only you can change. Use github.com in a desktop browser (or Safari’s "
-  "“Request Desktop Website”).")
-p("Protect main", H3)
-steps([
-    "Settings → Rules → Rulesets → New ruleset → New branch ruleset. Name it <i>main</i>, set "
-    "Enforcement to Active, and add target <font name='DVM'>main</font> (Include default branch).",
-    "Tick <b>Restrict deletions</b>, <b>Block force pushes</b> and <b>Require a pull request before merging</b> "
-    "(approvals can stay at 0: you are the only maintainer).",
-    "Tick <b>Require status checks to pass</b> and add the PR #1 checks: <font name='DVM'>candidate</font>, the "
-    "eight <font name='DVM'>test (…)</font> jobs and the four <font name='DVM'>install-matrix (…)</font> jobs. "
-    "Leave “Require branches to be up to date” on.",
-    "Save. Direct pushes to main are now refused, which matches the plan.",
-])
-p("Create the release environment", H3)
-steps([
-    "Settings → Environments → New environment, name it exactly <font name='DVM'>release</font>.",
-    "Tick <b>Required reviewers</b> and add yourself (alexchwong). Tick “Prevent self-review” only if you "
-    "want a second person; otherwise leave it off.",
-    "Deployment branches and tags: <b>Selected branches</b>, add <font name='DVM'>main</font>. Save.",
-])
-p("The publish workflow runs in this environment, so publication always waits for your explicit approval.",
-  SMALL)
-
-# ------------------------------------------------------------------------------------------
-p("Step 6. Merge PR #1 (G10)", H2)
-p("Merge only when all of the following hold:")
+p("A7. Paired API trial (G6)", H3)
+p("One command runs the packaged reviewer twice on the same papers, task, tool and limits: first without "
+  "worker skills, then with quote-evidence. Each run is saved in its own job directory.")
+code("""cd ~/agentspell-qual
+"$PY" agentspell/tools/qualify.py api --model "$MODEL" --provider "$PROVIDER" \\
+    --out qual/api-1 papers/*.txt""")
+p("It prints one line per run, for example "
+  "<font name='DVM'>{\"variant\": \"noskill\", \"status\": \"succeeded\", ...}</font>, then the same for "
+  "<font name='DVM'>skill</font>. Each run takes one to five minutes. Rate-limit responses are retried "
+  "twice automatically.", BODY)
+p("Self-check", H3)
+code(""""$PY" agentspell/tools/qualify.py collect --label "G6 $MODEL via $PROVIDER" \\
+    --job qual/api-1/noskill --job qual/api-1/skill --out qual/report-api-1.json >/dev/null
+"$PY" agentspell/tools/qualify.py check qual/report-api-1.json""")
+p("It prints one line per run (status, skills, counters, quote counts), one <i>pair</i> line, and a final "
+  "<b>G6: PASS</b> or <b>G6: NOT PASSED</b>.", BODY)
+p("PASS means:", BODY)
 bullets([
-    "G1–G9 are recorded in docs/STATUS.md and ticked on PR #1.",
-    "The PR’s checks are green on its current head.",
-    "The newest “Current candidate” comment shows a <i>documentation_only</i> or <i>provenance_only</i> "
-    "verdict against the candidate you qualified. On <i>payload_changed</i>, repeat the listed trial first.",
+    "both runs show <b>succeeded</b>;",
+    "the pair line shows every value <b>True</b> (same agent, tools, output contract and limits; the skill "
+    "procedure present only in the skill run);",
+    "the skill run has quotes (exact + normalised greater than 0). Report any <i>unmatched</i> or "
+    "<i>dehyphenated</i> quotes; they are evidence about the model, not a runtime failure.",
 ])
-steps([
-    "On PR #1 choose <b>Create a merge commit</b>, not squash or rebase. A squash would leave devel and main "
-    "with different histories.",
-    "Confirm the merge. <b>Do not delete the devel branch</b> if GitHub offers to: development continues there.",
-])
+p("If a run does not succeed, keep its directory, look up the error in the table on the next page, and "
+  "run again into a <b>new</b> directory (<font name='DVM'>--out qual/api-2</font>). The tool refuses to "
+  "overwrite an existing directory on purpose. Send every attempt in A9, including failed ones.", BODY)
 
-p("Step 7. Final artifact (G11)", H2)
-p("The merge starts <font name='DVM'>main-package</font> automatically. It reruns the tests, builds the final "
-  "wheel and ZIP once from the merge commit, installs them offline, checks them, and uploads "
-  "<font name='DVM'>agentSpell-main-&lt;sha&gt;</font>. Nothing is published. When it is green, note its run "
-  "number (the number in the run’s URL) and send the builder:")
-code("""The owner merged PR #1. Verify the main-package run <run number>: its artifact, SHA-256 sums
-and recorded final commit and tree. Compare the final ZIP with the qualified candidate using
-compare_artifacts.py and say whether any qualification must be repeated. Do not publish.""")
-p("The final ZIP’s checksum will differ from the candidate’s because the manifest records the merge "
-  "commit. That is expected; the payload comparison is what matters.", SMALL)
-
-p("Step 8. Publish v0.1.0 (G12)", H2)
-steps([
-    "Actions → <b>publish</b> → <b>Run workflow</b>. Branch: main. <i>run_id</i>: the main-package run number "
-    "from step 7. <i>version</i>: <font name='DVM'>0.1.0</font>. Press Run workflow.",
-    "The job waits for approval. Open it, press <b>Review deployments</b>, tick <i>release</i> and "
-    "<b>Approve and deploy</b>.",
-    "The workflow refuses to continue unless that run succeeded on a main push, its commit is on main and "
-    "carries version 0.1.0 with a NEWS section, the tag does not already exist, and the artifact verifies. "
-    "It then creates release <font name='DVM'>v0.1.0</font> from those exact files (no rebuild), with NEWS-based "
-    "notes and pinned install lines, and finally downloads the public assets and checks their SHA-256 sums.",
-    "Open the Releases page and confirm: the ZIP, the agentSpell and modelSpell wheels, MANIFEST.json and "
-    "SHA256SUMS are attached, and the notes name the commit and run.",
-])
-note("A published version is never replaced. If a defect is found after publication, it is fixed on devel "
-     "as 0.1.1 and goes through the same steps.")
+p("A8. Developer example (G7)", H3)
+p("This runs the shipped example harness the way a developer would: from a separate, empty project "
+  "folder, importing the installed package. It does two independent reviews, then critiques the first.")
+code("""mkdir -p ~/agentspell-qual/clean && cd ~/agentspell-qual/clean
+"$PY" ../agentspell/examples/harness.py --endpoint openrouter --model "$MODEL" \\
+    --provider "$PROVIDER" ../papers/*.txt | tee ../qual/harness-1.txt
+cd ~/agentspell-qual""")
+p("G7 passes when the first printed line shows both reviews succeeded, three sections follow "
+  "(<i>first</i>, <i>second</i>, <i>critique</i>), each marked <b>succeeded</b>, and the "
+  "<font name='DVM'>context:</font> line of the critique lists the papers <b>plus</b> the first review’s run ID, "
+  "while the second review’s context lists only the papers. If it fails, save the output as "
+  "<font name='DVM'>harness-2.txt</font> on a rerun.", BODY)
 
 # ------------------------------------------------------------------------------------------
-p("Things not to do", H2)
-bullets([
-    "Don’t paste an API key into any chat, prompt, report or file. Type it into the terminal with "
-    "<font name='DVM'>read -s</font> or set it in the workbench’s session field.",
-    "Don’t upload device-only or confidential material to a cloud host; use public papers for these trials.",
-    "Don’t merge on a <i>payload_changed</i> verdict without repeating the affected trial.",
-    "Don’t delete or overwrite a failed attempt; rerun into a new directory and report both.",
-    "Don’t rerun <font name='DVM'>publish</font> for a version that already has a release.",
-])
+p("A9. Send the results", H3)
+code("""cd ~/agentspell-qual
+"$PY" -m zipfile -c qual-results.zip qual   # jobs, reports, harness output; no key
+unset OPENROUTER_API_KEY""")
+p("Then, in OpenRouter, delete or disable the trial key. Send the builder "
+  "<font name='DVM'>qual-results.zip</font> with this message (fill in the brackets):")
+code("""G6/G7 results for candidate <sha>: model <MODEL> via provider <PROVIDER>, OS <macOS/Linux/WSL>,
+Python <version>. Attempts: <list, including failures>. Decision on the two CLI follow-ups:
+<defer to 0.1.1 / fix now>. Verify the reports and job directories, record G6, G7 and G9 in
+docs/STATUS.md, tick PR #1 and confirm the current candidate's payload. Do not merge or publish.""")
+p("The ZIP contains paper excerpts (inside the job results) but no credentials. The builder records "
+  "summaries and digests in the repository, never the excerpts.", SMALL)
 
-story.append(CondPageBreak(75 * mm))
-p("Reference: where things are", H2)
+p("Troubleshooting", H3)
 table([
-    ["Item", "Location"],
-    ["Plan (the contract)", "docs/agentSpell_development_plan_v1.4.md"],
-    ["Gates and evidence", "docs/STATUS.md (Release gates, Trials)"],
-    ["Rules for assistants", "DEVEL.md (AGENTS.md, CLAUDE.md and .clinerules point there)"],
-    ["User documentation / changes", "README.md / NEWS.md"],
-    ["Candidate identity", "PR #1, newest “Current candidate” comment"],
-    ["Qualification tool", "agentspell/tools/qualify.py in the release ZIP"],
-    ["Payload comparison", "scripts/compare_artifacts.py (repository)"],
-    ["Workflows", "ci.yml (devel), pr-release-checks.yml (PR), main-package.yml (merge), publish.yml (approval)"],
-], [55 * mm, W - 55 * mm])
+    ["What you see", "What to do"],
+    ["python3 is 3.9 or older", "Install Python 3.12 (A1) and use it for install.py."],
+    ["install.py: could not create a virtual environment", "Ubuntu/WSL: sudo apt install python3-venv, then rerun."],
+    ["pdftotext: command not found", "Install poppler (A2)."],
+    ["PreflightError mentioning provider or settings refused by modelSpell", "PROVIDER is empty or not a valid slug for this model. Redo the provider listing in A6."],
+    ["Error mentioning 401, unauthorized or authentication", "The key is not loaded in this terminal or was mistyped. Redo A5."],
+    ["Error mentioning 402 or credits", "Add credit or raise the key’s limit on openrouter.ai."],
+    ["Error mentioning 429 or rate limit", "Wait a few minutes, then rerun into a new --out directory."],
+    ["Error saying no endpoints support tools, or 404 for the model", "Choose another provider marked tools, or another model."],
+    ["qualify.py prints error: model_id must have the form 'author/slug'", "MODEL is empty or mistyped; copy it from the models list."],
+    ["status limit_exhausted (turns or tool calls)", "The model kept calling tools without answering. Keep it, rerun once; if it repeats, try a stronger model. Report both."],
+    ["status failed, kind invalid_reply", "The model returned empty or malformed answers three times. Keep it and rerun, or change model."],
+    ["exists: use a new --out", "By design: never overwrite an attempt. Use qual/api-2, api-3 and so on."],
+    ["Harness prints “refused: --device-only”", "Do not pass --device-only for these public papers."],
+], [62 * mm, W - 62 * mm])
+
+# ------------------------------------------------------------------------------------------
+story.append(CondPageBreak(120 * mm))
+p("Part B. GitHub: settings, merge, final check, publication (G10–G12)", H2)
+p("Start part B only after the builder has recorded G6, G7 and G9 and ticked them on PR #1. Use github.com in "
+  "a desktop browser, or Safari with “Request Desktop Website”.")
+
+p("B1. One-time settings", H3)
+p("Protect main:", BODY)
+steps([
+    "Settings → Rules → Rulesets → New ruleset → New branch ruleset. Name it <i>main</i>, Enforcement "
+    "<b>Active</b>, target <font name='DVM'>main</font> (Add target → Include default branch).",
+    "Tick <b>Restrict deletions</b>, <b>Block force pushes</b> and <b>Require a pull request before merging</b> "
+    "(required approvals 0: you are the only maintainer).",
+    "Tick <b>Require status checks to pass</b>, press Add checks and add "
+    "<font name='DVM'>candidate</font>, the eight <font name='DVM'>test (…)</font> checks and the four "
+    "<font name='DVM'>install-matrix (…)</font> checks from PR #1. Save.",
+])
+p("Create the release environment:", BODY)
+steps([
+    "Settings → Environments → New environment, named exactly <font name='DVM'>release</font>.",
+    "Tick <b>Required reviewers</b> and add alexchwong.",
+    "Deployment branches and tags: <b>Selected branches and tags</b> → add rule <font name='DVM'>main</font>. Save.",
+])
+
+p("B2. Merge PR #1 (G10)", H3)
+p("Merge when G1–G9 are ticked on PR #1, its checks are green on the current head, and the newest "
+  "“Current candidate” comment says <i>documentation_only</i> or <i>provenance_only</i> against the qualified "
+  "builds. Then:", BODY)
+steps([
+    "Choose <b>Create a merge commit</b> (not squash or rebase, which would split devel’s history from main’s).",
+    "Confirm. <b>Do not delete the devel branch</b> if GitHub offers.",
+])
+
+p("B3. Final artifact (G11)", H3)
+p("The merge starts the <font name='DVM'>main-package</font> workflow automatically: tests, one final build "
+  "from the merge commit, offline install check, artifact upload. When it shows green, copy its run number "
+  "from the address bar (…/actions/runs/<b>&lt;number&gt;</b>) and send the builder:", BODY)
+code("""The owner merged PR #1. Verify main-package run <number>: artifact, SHA-256 sums, recorded final
+commit and tree. Compare the final ZIP with the qualified candidate and say whether any
+qualification must be repeated. Do not publish.""")
+p("The final ZIP’s checksum differs from the candidate’s because it records the merge commit; the builder "
+  "compares the package payload, which is what matters.", SMALL)
+
+p("B4. Publish v0.1.0 (G12)", H3)
+steps([
+    "Only after the builder reports the final artifact verified: Actions → <b>publish</b> → <b>Run "
+    "workflow</b>. Branch <i>main</i>; <i>run_id</i> = the main-package run number; <i>version</i> = "
+    "<font name='DVM'>0.1.0</font>. Run.",
+    "Open the waiting run → <b>Review deployments</b> → tick <i>release</i> → <b>Approve and deploy</b>.",
+    "The workflow checks the run, commit, version, NEWS entry and artifact, refuses an existing tag, creates "
+    "release v0.1.0 from the verified files without rebuilding, and re-downloads the public files to check "
+    "their SHA-256 sums.",
+    "On the Releases page confirm the ZIP, both wheels, MANIFEST.json and SHA256SUMS are attached. Tell the "
+    "builder the release URL so STATUS can be closed.",
+])
+note("A published version is never replaced. A defect found later is fixed on devel as 0.1.1 and follows "
+     "the same route.")
+
+p("Don’t", H3)
+bullets([
+    "paste the API key into chat, prompts, files or reports;",
+    "overwrite or delete a failed attempt;",
+    "merge on a <i>payload_changed</i> verdict without repeating the listed trial;",
+    "delete devel, or rerun publish for a version that already has a release.",
+])
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/owner_release_guide.pdf")
 
@@ -347,13 +371,13 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("DV", 8)
     canvas.setFillColor(MUTED)
-    canvas.drawString(18 * mm, 10 * mm, "agentSpell 0.1.0 owner release guide")
+    canvas.drawString(18 * mm, 10 * mm, "agentSpell 0.1.0 owner guide: remaining tasks (2nd edition)")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {doc.page}")
     canvas.restoreState()
 
 
 doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm,
-                        bottomMargin=18 * mm, title="agentSpell 0.1.0 owner release guide",
-                        author="Claude for alexchwong", subject="Release gates G5-G12")
+                        bottomMargin=18 * mm, title="agentSpell 0.1.0 owner guide: remaining release tasks",
+                        author="Claude for alexchwong", subject="Release gates G6, G7, G9-G12")
 doc.build(story, onFirstPage=footer, onLaterPages=footer)
 print(out)
