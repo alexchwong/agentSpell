@@ -17,13 +17,14 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 | 1 | Installable skeleton | done: in-tree backend, wheel, offline ZIP, install.py, ci / pr-release-checks / main-package workflows |
 | 2 | Callable agent | done (deterministic): loaders, skill selection, generic agent, preflight, snapshots, capabilities, bounded loop, Stop, results, modelSpell adapter, example harness. Live OpenRouter trial pending (needs owner credential). |
 | 3 | Early self feasibility and recovery | normal-path phone trial **passed** on dev `393f82a` (ChatGPT sandbox host, 0 owner interventions); P1 fixes applied. Recovery trial (interrupt/resume/duplicate/after-Stop) still to be run live on the PR candidate. |
-| 4 | Browser workbench | not started |
+| 4 | Browser workbench | done: `agentspell ui` / release `ui.py`; agent select/upload/edit, ordered skills, evidence (inline or tool-only), tools, model listing, route, locality ("Keep within this host" for self), Check/Run/Stop/Rerun, answer first, tool calls with match counts, events, run details with digests, self pending turn + pasted reply, credential-free report with quote audit. Checked in headless Chrome (no console errors). |
 | 5 | PR candidate to release | not started |
 
 ## Verification log
 
 | Date | Commit | What | Result |
 |---|---|---|---|
+| 2026-12-02 | M4 | `pytest` 83 passed; workbench driven in headless Chrome: API run (scripted server) and self run with locality | pass |
 | 2026-12-02 | M3 | `pytest` 74 passed; dev ZIP offline install smoke; assistant dry run of the self loop from a fresh install (not the owner trial) | pass |
 | 2026-12-02 | M2 | `pytest` 55 passed (Python 3.13 Linux; API route against a scripted openai_compat server) | pass |
 | 2026-12-02 | M1 | `pytest`; `build_release.py --kind dev --smoke` (Python 3.13, Linux): offline venv install from ZIP, import from separate project | pass |

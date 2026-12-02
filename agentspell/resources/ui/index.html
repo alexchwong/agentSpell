@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agentSpell workbench</title>
+<style>
+  :root { --bg:#f7f7f5; --panel:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#deded8; --accent:#2d5fa8;
+          --ok:#2e7d4f; --warn:#a86a12; --bad:#b03a2e; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --panel:#1f1f1d; --ink:#ececE8; --muted:#a3a39c; --line:#353532; --accent:#7aa7e8;
+            --ok:#6cc391; --warn:#e0a84e; --bad:#ef7d70; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:baseline; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; } header span { color:var(--muted); font-size:12px; }
+  main { display:grid; grid-template-columns: minmax(340px, 460px) 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .actions { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -4px 12px rgba(0,0,0,.06); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:5px; background:var(--bg); color:var(--ink); font: inherit; }
+  textarea { font-family: var(--mono); font-size:12px; min-height:90px; resize: vertical; }
+  .row { display:flex; gap:8px; align-items:center; } .row > * { flex:1; }
+  .check { display:flex; gap:6px; align-items:center; margin:6px 0; font-size:13px; color:var(--ink); }
+  .check input { width:auto; }
+  button { font: inherit; padding:6px 12px; border-radius:5px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  .small { font-size:12px; color:var(--muted); }
+  ul.list { list-style:none; padding:0; margin:4px 0; } ul.list li { display:flex; gap:6px; align-items:center; padding:3px 0; border-bottom:1px dashed var(--line); }
+  ul.list li .grow { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:11px; padding:1px 7px; border-radius:10px; border:1px solid var(--line); color:var(--muted); }
+  .status-succeeded { color:var(--ok); } .status-failed, .status-error { color:var(--bad); }
+  .status-cancelled, .status-timed_out, .status-limit_exhausted, .status-interrupted { color:var(--warn); }
+  pre { white-space:pre-wrap; word-wrap:break-word; font-family:var(--mono); font-size:12px; background:var(--bg); padding:8px; border-radius:5px; margin:6px 0; max-height:420px; overflow:auto; }
+  .answer { white-space:pre-wrap; font-size:14px; line-height:1.55; }
+  .err { color:var(--bad); white-space:pre-wrap; }
+  .warn { color:var(--warn); }
+  details { margin:6px 0; } summary { cursor:pointer; color:var(--accent); }
+  table { border-collapse:collapse; width:100%; font-size:12px; } td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header><h1>agentSpell workbench</h1><span id="ver"></span><span id="wd"></span></header>
+<main>
+<div>
+  <section>
+    <h2>Agent</h2>
+    <select id="agentSel"></select>
+    <details><summary>View or edit AGENT.md</summary><textarea id="agentText" rows="14"></textarea>
+      <div class="small">Edits apply to the next run only and are recorded as an edited definition.</div></details>
+    <label>Upload agent (.md)</label><input type="file" id="agentFile" accept=".md,.txt">
+  </section>
+
+  <section>
+    <h2>Worker skills (in order)</h2>
+    <ul class="list" id="skillSelected"></ul>
+    <div class="row"><select id="skillAdd"></select><button id="skillAddBtn">Add</button></div>
+    <label>Upload worker SKILL.md</label><input type="file" id="skillFile" accept=".md,.txt">
+  </section>
+
+  <section>
+    <h2>Evidence</h2>
+    <ul class="list" id="evidenceList"></ul>
+    <div class="small">Checked items are assigned. "Inline" shows the full text in the prompt; otherwise it is listed and read through read_excerpt.</div>
+    <label>Upload text evidence (UTF-8; convert PDFs first)</label><input type="file" id="evFile" accept=".txt,.md" multiple>
+  </section>
+
+  <section>
+    <h2>Task</h2>
+    <textarea id="task" rows="3" placeholder="What should the agent do?"></textarea>
+    <label>Tools granted by the host</label>
+    <label class="check"><input type="checkbox" id="toolExcerpt" checked> read_excerpt (read-only, within boundary)</label>
+    <details><summary>Output contract and limits</summary>
+      <label>JSON Schema for a structured answer (empty = text)</label><textarea id="schema" rows="3"></textarea>
+      <div class="row">
+        <div><label>Max turns</label><input type="number" id="limTurns" min="1"></div>
+        <div><label>Max tool calls</label><input type="number" id="limCalls" min="1"></div>
+        <div><label>Max repairs</label><input type="number" id="limRepairs" min="0"></div>
+        <div><label>Max seconds</label><input type="number" id="limSecs" min="1"></div>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Route and model</h2>
+    <div class="row">
+      <label class="check"><input type="radio" name="route" value="modelspell" checked> modelSpell API</label>
+      <label class="check"><input type="radio" name="route" value="self"> self (a coding assistant answers)</label>
+    </div>
+    <div id="apiBox">
+      <div class="row">
+        <div><label>Endpoint</label><select id="endpoint"><option>openrouter</option><option>lmstudio</option><option>openai_compat</option></select></div>
+        <div><label>Base URL (optional)</label><input type="text" id="baseUrl" placeholder="default for endpoint"></div>
+      </div>
+      <label>Model</label><div class="row"><input type="text" id="model" list="modelList" placeholder="author/slug or local key"><button id="listModels">List</button></div>
+      <datalist id="modelList"></datalist>
+      <label>Provider (OpenRouter; required with tools)</label><div class="row"><input type="text" id="provider" list="providerList"><button id="listProviders">List</button></div>
+      <datalist id="providerList"></datalist>
+      <div class="row">
+        <div><label>Max tokens</label><input type="number" id="maxTokens" value="4000"></div>
+        <div><label>Reasoning</label><select id="reasoning"><option value="">default</option><option>off</option><option>low</option><option>medium</option><option>high</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="localBinding"> This endpoint is inside my local boundary</label>
+      <div class="small" id="keyState"></div>
+      <details><summary>Session API key (held in memory only)</summary>
+        <div class="row"><input type="password" id="sessKey" autocomplete="off"><button id="setKey">Set</button></div></details>
+    </div>
+    <div id="selfBox" class="hidden">
+      <label>Host answering the turns (recorded)</label><input type="text" id="host" placeholder="e.g. Claude Code 2.x, laptop">
+    </div>
+    <label class="check"><input type="checkbox" id="localOnly"> <span id="localLabel">Local model only</span></label>
+    <div class="small" id="localHelp"></div>
+  </section>
+
+  <section class="actions">
+    <div class="row"><button id="preflightBtn">Check</button><button id="runBtn" class="primary">Run</button><button id="stopBtn" class="danger" disabled>Stop</button></div>
+    <div id="preflightOut" class="small"></div>
+  </section>
+</div>
+
+<div>
+  <section id="resultBox">
+    <h2>Result <span id="runStatus" class="pill"></span></h2>
+    <div id="answerEmpty" class="small">No run yet. Configure on the left, Check, then Run.</div>
+    <div id="partialNote" class="warn hidden">Partial text from an unfinished run:</div>
+    <div id="answer" class="answer"></div>
+    <div id="runError" class="err"></div>
+    <div id="selfPanel" class="hidden">
+      <h2>Pending self turn</h2>
+      <div class="small">A coding-assistant host normally answers this through the CLI in the job directory. You can paste a reply here for inspection.</div>
+      <div id="selfMeta" class="small"></div><pre id="selfCmd"></pre><details><summary>Instructions</summary><pre id="selfIns"></pre></details><div id="selfMsgs"></div>
+      <label>Reply JSON</label>
+      <textarea id="selfReply" rows="5"></textarea>
+      <button id="selfSubmit">Submit reply</button> <span id="selfMsg" class="small"></span>
+    </div>
+    <details id="outputsBox"><summary>Tool calls</summary><table id="outputs"></table></details>
+    <details><summary>Run details</summary><pre id="details"></pre></details>
+    <details><summary>Events</summary><pre id="events"></pre></details>
+    <div class="row" style="margin-top:8px"><button id="reportBtn" disabled>Download report</button><button id="rerunBtn" disabled>Rerun fresh</button></div>
+  </section>
+  <section>
+    <h2>Runs this session</h2>
+    <ul class="list" id="runList"></ul>
+  </section>
+</div>
+</main>
+<script>
+"use strict";
+const TOKEN = new URLSearchParams(location.search).get("token") || "";
+const $ = (id) => document.getElementById(id);
+let STATE = null, SELECTED_SKILLS = [], CURRENT = null, POLL = null, LAST_CFG = null;
+
+async function api(path, body) {
+  const opt = { headers: { "X-AgentSpell-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({ error: { message: "HTTP " + r.status } }));
+  if (!r.ok || j.error) throw new Error((j.error && (j.error.kind ? j.error.kind + ": " : "") + j.error.message) || ("HTTP " + r.status));
+  return j;
+}
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function route() { return document.querySelector("input[name=route]:checked").value; }
+
+async function refresh(keepAgentText) {
+  STATE = await api("/api/state");
+  $("ver").textContent = "v" + STATE.version; $("wd").textContent = STATE.workdir;
+  const prev = $("agentSel").value;
+  $("agentSel").replaceChildren(...STATE.agents.map(a => { const o = el("option", a.error ? a.id + " (invalid)" : `${a.agent_id} r${a.revision} — ${a.id}`); o.value = a.id; o.disabled = !!a.error; return o; }));
+  if (prev) $("agentSel").value = prev; else $("agentSel").value = "pkg:reviewer";
+  if (!keepAgentText) loadAgentText();
+  $("skillAdd").replaceChildren(...STATE.skills.map(s => { const o = el("option", s.error ? s.id + " (invalid)" : `${s.name} — ${s.id}`); o.value = s.id; o.disabled = !!s.error; return o; }));
+  renderSkills(); renderEvidence(); renderRuns();
+  $("keyState").textContent = STATE.openrouter_key_in_env ? "OPENROUTER_API_KEY found in the environment." :
+    (STATE.session_key_set ? "Session key set (memory only)." : "No OpenRouter key in the environment.");
+}
+function loadAgentText() { const a = STATE.agents.find(x => x.id === $("agentSel").value); $("agentText").value = a && a.text || ""; }
+function renderSkills() {
+  $("skillSelected").replaceChildren(...SELECTED_SKILLS.map((sid, i) => {
+    const s = STATE.skills.find(x => x.id === sid) || { name: sid };
+    const li = el("li"); li.append(el("span", (i + 1) + ".", "pill"), el("span", s.name + (s.requires && s.requires.length ? "  (requires " + s.requires.join(", ") + ")" : ""), "grow"));
+    const up = el("button", "↑"); up.onclick = () => { if (i) { [SELECTED_SKILLS[i - 1], SELECTED_SKILLS[i]] = [SELECTED_SKILLS[i], SELECTED_SKILLS[i - 1]]; renderSkills(); } };
+    const rm = el("button", "✕"); rm.onclick = () => { SELECTED_SKILLS.splice(i, 1); renderSkills(); };
+    li.append(up, rm); return li;
+  }));
+  if (!SELECTED_SKILLS.length) $("skillSelected").append(el("li", "No worker skills selected.", "small"));
+}
+const EV_SEL = {};
+function renderEvidence() {
+  $("evidenceList").replaceChildren(...STATE.evidence.map(e => {
+    const st = EV_SEL[e.id] || (EV_SEL[e.id] = { on: true, inline: false });
+    const li = el("li"); const cb = el("input"); cb.type = "checkbox"; cb.checked = st.on; cb.onchange = () => st.on = cb.checked;
+    const inl = el("input"); inl.type = "checkbox"; inl.checked = st.inline; inl.title = "inline"; inl.onchange = () => st.inline = inl.checked;
+    const del = el("button", "✕"); del.onclick = async () => { await guard(api("/api/delete", { kind: "evidence", id: e.id })); delete EV_SEL[e.id]; refresh(true); };
+    li.append(cb, el("span", e.id, "grow"), el("span", e.chars.toLocaleString() + " ch", "small"), inl, el("span", "inline", "small"), del); return li;
+  }));
+  if (!STATE.evidence.length) $("evidenceList").append(el("li", "No evidence uploaded.", "small"));
+}
+function renderRuns() {
+  $("runList").replaceChildren(...STATE.runs.map(r => { const li = el("li"); const b = el("button", "Open"); b.onclick = () => openRun(r.key);
+    li.append(el("span", r.route, "pill"), el("span", r.task || "(no task)", "grow"), el("span", r.status, "status-" + r.status), b); return li; }));
+  if (!STATE.runs.length) $("runList").append(el("li", "None yet.", "small"));
+}
+function config() {
+  const lim = { max_turns: $("limTurns").value, max_tool_calls: $("limCalls").value, max_repairs: $("limRepairs").value, max_seconds: $("limSecs").value };
+  return {
+    route: route(), agent: $("agentSel").value, agent_text: $("agentText").value, skills: SELECTED_SKILLS.slice(),
+    evidence: STATE.evidence.filter(e => EV_SEL[e.id] && EV_SEL[e.id].on).map(e => ({ id: e.id, inline: EV_SEL[e.id].inline })),
+    task: $("task").value, tools: $("toolExcerpt").checked ? ["read_excerpt"] : [], output_schema: $("schema").value.trim() || null,
+    limits: lim, local_only: $("localOnly").checked, host: $("host").value.trim() || null,
+    model: { endpoint: $("endpoint").value, base_url: $("baseUrl").value.trim(), model: $("model").value.trim(), provider: $("provider").value.trim(),
+             max_tokens: $("maxTokens").value, reasoning: $("reasoning").value, local: $("localBinding").checked },
+  };
+}
+async function guard(p, out) { try { return await p; } catch (e) { (out || $("preflightOut")).replaceChildren(el("span", e.message, "err")); throw e; } }
+function syncRoute() {
+  const self = route() === "self";
+  $("apiBox").classList.toggle("hidden", self); $("selfBox").classList.toggle("hidden", !self);
+  $("localLabel").textContent = self ? "Keep within this host" : "Local model only";
+  $("localHelp").textContent = self ? "All turns, repairs and resumes stay with the selected host; external and unknown-destination tools are withheld."
+                                    : "Refuses any binding not declared local (OpenRouter never qualifies); external and unknown-destination tools are withheld.";
+}
+async function preflight() {
+  $("preflightOut").textContent = "Checking…";
+  const r = await guard(api("/api/preflight", config()));
+  const box = el("div");
+  box.append(el("div", `Agent ${r.agent.id} r${r.agent.revision} · ${r.agent.sha256.slice(0, 12)}`));
+  box.append(el("div", "Skills: " + (r.skills.length ? r.skills.map((s, i) => `${i + 1}. ${s.name} (${s.sha256.slice(0, 12)})`).join("  ") : "none")));
+  box.append(el("div", "Tools offered: " + (r.capabilities.map(c => c.name).join(", ") || "none")));
+  if (r.withheld.length) box.append(el("div", "Withheld: " + r.withheld.map(w => `${w.name} (${w.reason})`).join("; "), "warn"));
+  (r.warnings || []).forEach(w => box.append(el("div", w, "warn")));
+  const d = el("details"); d.append(el("summary", "Instructions sent each turn"), el("pre", r.instructions)); box.append(d);
+  $("preflightOut").replaceChildren(box);
+  return r;
+}
+async function runIt(cfg) {
+  cfg = cfg || config(); LAST_CFG = cfg;
+  $("preflightOut").textContent = "Starting…";
+  const r = await guard(api("/api/run", cfg));
+  $("preflightOut").textContent = "";
+  await refresh(true); openRun(r.key);
+}
+function openRun(key) { if (key !== CURRENT) $("selfReply").value = ""; CURRENT = key; clearInterval(POLL); poll(); POLL = setInterval(poll, 1200); }
+const TERMINAL = ["succeeded", "failed", "cancelled", "timed_out", "limit_exhausted", "interrupted", "error"];
+async function poll() {
+  if (!CURRENT) return;
+  let v; try { v = await api("/api/run/" + CURRENT); } catch (e) { $("runError").textContent = e.message; return; }
+  const res = v.result;
+  $("runStatus").textContent = v.status; $("runStatus").className = "pill status-" + v.status;
+  $("answerEmpty").classList.add("hidden");
+  $("answer").textContent = res && res.text ? res.text : (v.status === "running" || v.status === "waiting" ? "…" : "");
+  $("partialNote").classList.toggle("hidden", !(res && res.partial));
+  const err = (res && res.error) || v.error;
+  $("runError").textContent = err ? `${err.kind}: ${err.message}` : "";
+  const outs = (res && res.outputs) || [];
+  const rows = [["id", "tool", "arguments", "status", "matches", "delivered"]].concat(outs.map(o => [o.id, o.name, JSON.stringify(o.arguments), o.status,
+    o.meta && o.meta.matches !== undefined && o.meta.matches !== null ? String(o.meta.matches) : "", o.content || ""]));
+  $("outputs").replaceChildren(...rows.map((r, i) => { const tr = el("tr"); r.forEach((c, j) => { const td = el(i ? "td" : "th"); if (j === 5 && i) { const d = el("details"); d.append(el("summary", (c.length).toLocaleString() + " chars"), el("pre", c)); td.append(d); } else td.textContent = c; tr.append(td); }); return tr; }));
+  const details = res ? { run_id: res.run_id, route: res.route, status: res.status, agent: res.agent, skills: res.skills, counters: res.counters,
+                          usage: res.usage, cost: res.cost, locality: res.run && res.run.local_only ? (v.route === "self" ? "Keep within this host" : "local only") : "unrestricted",
+                          route_info: res.run && res.run.route_info, documents: res.run && res.run.documents, withheld: res.run && res.run.withheld }
+                      : { route: v.route, summary: v.summary, self: v.self && { run_id: v.self.run_id, status: v.self.status, job_dir: v.self.job_dir, counters: v.self.counters } };
+  $("details").textContent = JSON.stringify(details, null, 2);
+  $("events").textContent = ((res && res.events) || v.events || []).map(e => `${e.t}  ${e.type}  ${JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => k !== "t" && k !== "type")))}`).join("\n");
+  const pending = v.self && v.self.request;
+  $("selfPanel").classList.toggle("hidden", !pending);
+  if (pending) {
+    const ri = (v.summary && v.summary.local_only) ? "Keep within this host" : "unrestricted";
+    $("selfMeta").textContent = `Turn ${v.self.pending_turn} · run ${v.self.run_id} · locality: ${ri} · host: ${(v.summary && v.summary.host) || "workbench operator"} · remaining ${JSON.stringify(pending.remaining)}`;
+    $("selfCmd").textContent = `cd "${v.self.job_dir}" && agentspell show   # then: agentspell advance --reply reply.json`;
+    $("selfIns").textContent = pending.instructions;
+    $("selfMsgs").replaceChildren(...pending.messages.map((m, i) => { const d = el("details"); d.open = i === pending.messages.length - 1;
+      const body = m.content !== undefined ? m.content : JSON.stringify({ text: m.text, calls: m.calls }, null, 2);
+      d.append(el("summary", `${i + 1}. ${m.role}${m.call_id ? " · " + m.call_id + " · " + m.name : ""}${m.calls ? " · " + m.calls.length + " call(s)" : ""}`), el("pre", body || "")); return d; }));
+    if (!$("selfReply").value) $("selfReply").value = JSON.stringify(v.self.reply_examples.final, null, 2);
+  }
+  const done = TERMINAL.includes(v.status);
+  $("stopBtn").disabled = done; $("reportBtn").disabled = false; $("rerunBtn").disabled = !LAST_CFG;
+  if (done) { clearInterval(POLL); refresh(true); }
+}
+async function readFile(f) { return await f.text(); }
+async function uploadFiles(kind, files) {
+  for (const f of files) { await guard(api("/api/upload", { kind, name: f.name, text: await readFile(f) })); }
+  await refresh(true);
+}
+$("agentSel").onchange = loadAgentText;
+$("agentFile").onchange = async (e) => { await uploadFiles("agent", e.target.files); e.target.value = ""; };
+$("skillFile").onchange = async (e) => { await uploadFiles("skill", e.target.files); e.target.value = ""; };
+$("evFile").onchange = async (e) => { await uploadFiles("evidence", e.target.files); e.target.value = ""; };
+$("skillAddBtn").onclick = () => { const v = $("skillAdd").value; if (v && !SELECTED_SKILLS.includes(v)) { SELECTED_SKILLS.push(v); renderSkills(); } };
+document.querySelectorAll("input[name=route]").forEach(r => r.onchange = syncRoute);
+$("preflightBtn").onclick = () => preflight().catch(() => {});
+$("runBtn").onclick = () => runIt().catch(() => {});
+$("rerunBtn").onclick = () => runIt(LAST_CFG).catch(() => {});
+$("stopBtn").onclick = async () => { await guard(api("/api/stop", { key: CURRENT }), $("runError")); poll(); };
+$("reportBtn").onclick = async () => {
+  const r = await fetch("/api/report/" + CURRENT, { headers: { "X-AgentSpell-Token": TOKEN } });
+  const blob = await r.blob(); const a = el("a"); a.href = URL.createObjectURL(blob); a.download = `agentspell-report-${CURRENT}.json`; a.click();
+};
+$("selfSubmit").onclick = async () => {
+  try { const r = await api("/api/advance", { key: CURRENT, reply: $("selfReply").value }); $("selfMsg").textContent = r.notice || "accepted"; $("selfReply").value = ""; poll(); }
+  catch (e) { $("selfMsg").textContent = e.message; }
+};
+$("listModels").onclick = async () => { const r = await guard(api("/api/models", { endpoint: $("endpoint").value, base_url: $("baseUrl").value.trim() }));
+  $("modelList").replaceChildren(...r.models.map(m => { const o = el("option"); o.value = m.id; o.label = (m.name || m.id) + (m.tools ? " · tools" : ""); return o; })); $("preflightOut").textContent = r.models.length + " models listed."; };
+$("listProviders").onclick = async () => { const r = await guard(api("/api/models", { endpoint: $("endpoint").value, base_url: $("baseUrl").value.trim(), model: $("model").value.trim() }));
+  $("providerList").replaceChildren(...r.providers.filter(p => p.slug).map(p => { const o = el("option"); o.value = p.slug; o.label = p.name + (p.tools ? " · tools" : ""); return o; })); $("preflightOut").textContent = r.providers.length + " providers listed."; };
+$("setKey").onclick = async () => { await guard(api("/api/session-key", { endpoint: $("endpoint").value, key: $("sessKey").value })); $("sessKey").value = ""; refresh(true); };
+syncRoute();
+refresh().catch(e => { document.body.prepend(el("div", "Could not load state: " + e.message, "err")); });
+</script>
+</body>
+</html>

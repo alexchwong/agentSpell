@@ -9,7 +9,7 @@ from ._util import sha256_bytes
 
 # Labels are display names and lookup keys only; staged files get a separate sanitised name.
 # Any printable text up to 200 characters, without path separators or surrounding spaces.
-LABEL_RE = re.compile(r"^(?!\s)(?!.*\s$)[^\x00-\x1f\x7f/\\]{1,200}$")
+LABEL_RE = re.compile(r"^(?!\.{1,2}$)(?!\s)(?!.*\s$)[^\x00-\x1f\x7f/\\]{1,200}$")
 
 
 @dataclass(frozen=True)

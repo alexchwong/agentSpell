@@ -179,6 +179,12 @@ def cmd_audit_quotes(args) -> int:
     return 0
 
 
+def cmd_ui(args) -> int:
+    from .ui import serve
+    serve(port=args.port, workdir=args.workdir, open_browser=args.open)
+    return 0
+
+
 def cmd_examples(args) -> int:
     from .paths import example_path, resource_root
     _emit({"generic_agent": str(resource_root() / "agents" / "generic" / "AGENT.md"),
@@ -240,6 +246,12 @@ def build_parser() -> argparse.ArgumentParser:
     aq.add_argument("--job", help="finished job directory (default: current directory)")
     aq.add_argument("--result", help="a result.json file instead of a job directory")
     aq.set_defaults(fn=cmd_audit_quotes)
+
+    u = sub.add_parser("ui", help="start the browser workbench on 127.0.0.1")
+    u.add_argument("--port", type=int, default=0, help="port (default: any free port)")
+    u.add_argument("--workdir", default="agentspell-ui", help="uploads and job directories (default ./agentspell-ui)")
+    u.add_argument("--open", action="store_true", help="open the URL in a browser")
+    u.set_defaults(fn=cmd_ui)
 
     e = sub.add_parser("examples", help="print paths of the packaged agents, skill and harness")
     e.set_defaults(fn=cmd_examples)

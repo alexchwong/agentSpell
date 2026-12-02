@@ -62,6 +62,8 @@ No workflow tags or publishes. Assistants never push to or merge into `main`.
 | `engine.py` | the one runner: turn budget, tool-batch rules, repair, Stop, deadline, results |
 | `api_route.py` | modelSpell adapter and blocking `run()` |
 | `selfroute.py`, `cli.py` | self route job directory, atomic reply claims, views, recovery; `agentspell` CLI |
+| `ui.py`, `resources/ui/index.html` | browser workbench (`agentspell ui`, or `python ui.py` in an extracted release): standard library, 127.0.0.1 only, session token + loopback Host check, strict CSP; calls the same preflight and runner |
+| `audit.py` | `agentspell audit-quotes`: exact / normalised / dehyphenated / unmatched quote matching against delivered evidence |
 | `release_root/SKILL.md` | operator skill shipped at the ZIP root for coding-assistant hosts |
 
 ## Tests
@@ -71,4 +73,6 @@ No workflow tags or publishes. Assistants never push to or merge into `main`.
 - `test_definitions.py` — loaders, unsupported forms, ordered skills, duplicates, prerequisites, prose cannot grant tools.
 - `test_api_route.py` — modelSpell route against a scripted `openai_compat` server: two calls in one turn, recoverable errors, oversized batch, `CapabilityError` vs unexpected exception, truncation, limits, Stop, JSON contract, `local_only`, harness.
 - `test_self_route.py` — self exchange: IDs, duplicates, stale/wrong-run/late replies, Stop, resume, scoped large content, snapshots, locality, deadline, concurrent claims, crash after dispatch intent and after claim (real subprocesses), CLI stdin/file.
+- `test_ui.py` — workbench auth and Host checks, uploads, preflight errors, API run, edited agent provenance, Stop, self pending turn and pasted reply, credential-free report.
+- `test_audit_and_meta.py` — quote audit classes, excerpt match counts and page locators, parenthesised labels.
 - `test_build.py` — wheel contents, reproducibility, pin, installer checksum refusal, operator skill frontmatter.

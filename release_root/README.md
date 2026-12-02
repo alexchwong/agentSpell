@@ -16,6 +16,7 @@ Verifies `SHA256SUMS`, creates `.venv` here, installs the bundled agentSpell and
 |---|---|
 | `SKILL.md` | Operator skill for coding-assistant hosts: install, then drive the `self` CLI to completion |
 | `install.py` | Standard-library installer |
+| `ui.py` | Launches the browser workbench (`python ui.py --open`) on 127.0.0.1 |
 | `wheels/` | agentSpell wheel and the pinned modelSpell wheel |
 | `examples/` | `reviewer/AGENT.md`, `skills/quote-evidence/SKILL.md`, `agents/generic/AGENT.md`, `harness.py` (also installed in the package; `agentspell examples` prints their paths) |
 | `MANIFEST.json` | Versions, pins, source commit and tree, per-file SHA-256 |

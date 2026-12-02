@@ -512,3 +512,27 @@ def result_self(job_dir: str | Path) -> RunResult | None:
     if p.is_file():
         return RunResult.from_dict(read_json(p))
     return None
+
+
+def peek_self(job_dir: str | Path) -> dict:
+    """Read-only snapshot for observers (the workbench): status, pending turn, the logical
+    request and the result. Records no delivery and takes no lock."""
+    job_dir = Path(job_dir).resolve()
+    j = read_json(job_dir / "job.json")
+    st = read_json(job_dir / "state.json")
+    out = {"run_id": j["run_id"], "status": st["status"], "pending_turn": st.get("pending_turn"),
+           "counters": {"turns": st["turns"], "tool_calls": st["tool_calls"], "repairs": st["repairs"]},
+           "deliveries": st.get("deliveries", {}), "job_dir": str(job_dir)}
+    tid = st.get("pending_turn")
+    if tid and (job_dir / "requests" / f"{tid}.json").is_file():
+        out["request"] = read_json(job_dir / "requests" / f"{tid}.json")
+        rid = j["run_id"]
+        out["reply_examples"] = {
+            "final": {"run_id": rid, "turn_id": tid, "type": "final", "text": "..."},
+            "tool_calls": {"run_id": rid, "turn_id": tid, "type": "tool_calls",
+                           "calls": [{"name": "read_excerpt", "arguments": {"source": "...", "query": "..."}}]},
+        }
+    res = result_self(job_dir)
+    if res is not None:
+        out["result"] = res.to_dict()
+    return out
