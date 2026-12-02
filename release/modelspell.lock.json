@@ -1,0 +1,9 @@
+{
+  "name": "modelSpell",
+  "version": "0.4.1",
+  "filename": "modelspell-0.4.1-py3-none-any.whl",
+  "url": "https://github.com/alexchwong/modelSpell/releases/download/v0.4.1/modelspell-0.4.1-py3-none-any.whl",
+  "sha256": "53c6ae74d758c0ae25fa52ace5c334424a6e52a85725f0f85bb7b4c4f4bec68c",
+  "license": "MIT",
+  "checked": "2026-12-02: digest matches the v0.4.1 GitHub release notes"
+}
