@@ -50,4 +50,5 @@ Fixes from that assessment (P1/P2): labels accept ordinary filenames (parenthese
 - Live recovery trial (M3) and paired with/without-skill qualification on both routes (M5) pending on the PR candidate.
 - Live OpenRouter trial pending (needs owner credential).
 - Context-window preflight is not implemented: modelSpell exposes no reliable per-request token count before sending. Provider errors are preserved verbatim (sanitised).
+- Builds are byte-reproducible across OS and Python versions: wheel and ZIP entries are stored uncompressed with fixed timestamps and modes (DEFLATE output varied with the zlib version: the first PR #1 candidate `ba0ff54a…` could not be reproduced locally). The PR workflow now rebuilds the candidate on macOS/Linux × Python 3.10/3.13 and requires identical bytes.
 - Windows is supported through WSL2 only (job locking uses `fcntl`).

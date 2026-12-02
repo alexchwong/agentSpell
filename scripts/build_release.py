@@ -135,11 +135,11 @@ def assemble(stage: Path, kind: str, ms_wheel_src: Path | None) -> tuple[Path, d
 
 
 def write_zip(top: Path, out: Path) -> None:
-    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as zf:
         for p in sorted(top.rglob("*")):
             if p.is_file():
                 zi = zipfile.ZipInfo(("agentspell/" + p.relative_to(top).as_posix()), FIXED_DATE)
-                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.compress_type = zipfile.ZIP_STORED  # no DEFLATE: bytes must not depend on the zlib version
                 zi.external_attr = (0o755 if p.suffix == ".py" else 0o644) << 16
                 zf.writestr(zi, p.read_bytes())
 

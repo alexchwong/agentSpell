@@ -95,10 +95,10 @@ def _write_wheel(wheel_directory: str, extra: dict[str, bytes] | None = None,
     entries.append((f"{info}/RECORD", ("\n".join(record) + "\n").encode()))
     out = Path(wheel_directory) / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as zf:
         for arc, data in entries:
             zi = zipfile.ZipInfo(arc, FIXED_DATE)
-            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.compress_type = zipfile.ZIP_STORED  # no DEFLATE: bytes must not depend on the zlib version
             zi.external_attr = 0o644 << 16
             zf.writestr(zi, data)
     return name

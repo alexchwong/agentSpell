@@ -76,6 +76,9 @@ jobs:
         python: ["3.10", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -91,3 +94,17 @@ jobs:
           mkdir ../consumer && cd ../consumer
           ../venv/bin/python -c "import agentspell, modelspell; from agentspell import Agent; print(agentspell.__version__, modelspell.__version__, Agent.generic().id)"
           ../venv/bin/agentspell --version
+      - name: Rebuild on this OS/Python and require byte-identical ZIP and wheel
+        shell: bash
+        env:
+          AGENTSPELL_SOURCE_SHA: ${{ github.sha }}
+          AGENTSPELL_PR_NUMBER: ${{ github.event.pull_request.number }}
+          AGENTSPELL_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cd src
+          python scripts/build_release.py --kind candidate --modelspell-wheel ../cand/modelspell-*.whl --out ../rebuild
+          cd ..
+          for f in cand/agentspell-*.zip cand/agentspell-*.whl; do
+            b=rebuild/$(basename "$f")
+            python -c "import hashlib,sys; a,b=[hashlib.sha256(open(p,'rb').read()).hexdigest() for p in sys.argv[1:]]; print(a, b, sys.argv[1]); sys.exit(a!=b)" "$f" "$b"
+          done
