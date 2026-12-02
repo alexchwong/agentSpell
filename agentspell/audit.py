@@ -93,11 +93,20 @@ def audit(text: str, items: list[dict]) -> dict:
 
 
 def audit_job(job_dir: str | Path | None = None, result_file: str | Path | None = None) -> dict:
-    jd = Path(job_dir).resolve() if job_dir else None
-    rf = Path(result_file) if result_file else (jd / "result.json" if jd else None)
-    if rf is None or not rf.is_file():
-        raise FileNotFoundError("no result.json: pass a finished job directory or --result FILE")
+    """Audit a finished run. With ``job_dir`` the evidence includes the job's inline documents;
+    with only ``result_file`` it is the delivered tool results alone."""
+    if job_dir is None and result_file is None:
+        raise ValueError("audit_job needs a job directory or a result file")
+    jd = Path(job_dir).resolve() if job_dir is not None else None
+    if jd is not None and not jd.is_dir():
+        raise FileNotFoundError(f"{jd}: no such job directory")
+    rf = Path(result_file).resolve() if result_file is not None else jd / "result.json"
+    if not rf.is_file():
+        where = f"{jd} has no result.json (has the run finished?)" if result_file is None else f"{rf}: no such result file"
+        raise FileNotFoundError(where)
     result = read_json(rf)
     report = audit(result.get("text") or "", evidence_from(result, jd))
-    report.update(run_id=result.get("run_id"), status=result.get("status"))
+    report.update(run_id=result.get("run_id"), status=result.get("status"),
+                  job_dir=str(jd) if jd else None, result_file=str(rf),
+                  evidence_scope="tool results and inline documents" if jd else "tool results only")
     return report

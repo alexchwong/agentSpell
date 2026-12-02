@@ -175,7 +175,11 @@ def cmd_run(args) -> int:
 
 def cmd_audit_quotes(args) -> int:
     from .audit import audit_job
-    _emit(audit_job(args.job if args.job or not args.result else None, args.result))
+    if args.result and not args.job:
+        report = audit_job(None, args.result)          # standalone result: tool results only
+    else:
+        report = audit_job(_job(args), args.result)    # --job DIR, or the current directory
+    _emit(report)
     return 0
 
 
@@ -243,8 +247,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.set_defaults(fn=cmd_run)
 
     aq = sub.add_parser("audit-quotes", help="match quotes in the final answer against delivered evidence")
-    aq.add_argument("--job", help="finished job directory (default: current directory)")
-    aq.add_argument("--result", help="a result.json file instead of a job directory")
+    aq.add_argument("--job", help="finished job directory (default: the current directory)")
+    aq.add_argument("--result", help="a result.json file; on its own it audits against tool results only "
+                                     "(inline documents need the job directory)")
     aq.set_defaults(fn=cmd_audit_quotes)
 
     u = sub.add_parser("ui", help="start the browser workbench on 127.0.0.1")

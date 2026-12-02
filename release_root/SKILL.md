@@ -82,7 +82,7 @@ Rules: copy `run_id` and `turn_id` from the current request; never invent call I
 
 ## 6. Report
 
-When the job ends, run `agentspell result --no-events` and, for a review that quotes evidence, `agentspell audit-quotes` (matches each quote in the answer against the excerpts actually delivered: exact, normalised, dehyphenated or unmatched). Report:
+When the job ends, run `agentspell result --no-events` and, for a review that quotes evidence, `agentspell audit-quotes`, both from the job directory (or pass `--job <job-dir>`). The audit matches each quote in the answer against the excerpts and inline documents actually delivered: exact, normalised, dehyphenated or unmatched. Report:
 
 - `status`, the final answer (`text`), and any `error`;
 - each tool call in `outputs` (name, arguments, status) and the excerpts delivered;

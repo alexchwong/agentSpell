@@ -24,6 +24,7 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 
 | Date | Commit | What | Result |
 |---|---|---|---|
+| 2026-12-02 | audit fix | `pytest` 87 passed; dev ZIP smoke incl. installed self job + bare `audit-quotes` | pass |
 | 2026-12-02 | M4 | `pytest` 83 passed; workbench driven in headless Chrome: API run (scripted server) and self run with locality | pass |
 | 2026-12-02 | M3 | `pytest` 74 passed; dev ZIP offline install smoke; assistant dry run of the self loop from a fresh install (not the owner trial) | pass |
 | 2026-12-02 | M2 | `pytest` 55 passed (Python 3.13 Linux; API route against a scripted openai_compat server) | pass |
@@ -42,6 +43,9 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 | Date | Build | Host | Task | Result | Record |
 |---|---|---|---|---|---|
 | 2026-12-02 | dev `393f82a` (ZIP SHA-256 `125ba566…ad2f`) | ChatGPT GPT-6.2, Linux sandbox (host label, not attested) | reviewer + quote-evidence, 9 PHF6/CHIP papers, `read_excerpt`, self | succeeded; 4 turns, 20 calls, 0 repairs, 0 owner interventions, 96 s; quotes 11/13 normalised matches, 2 need column reconstruction; 2 failed starts (escaped path; label rejected parentheses) | `docs/trials/2026-12-02_self_PHF6_dev-393f82a_assessment.md` |
+| 2026-12-02 | PR #1 candidate `99223de` (ZIP SHA-256 `53b05943…e907`) | ChatGPT GPT-6.2, conversation sandbox (host label) | paired self run, reviewer without / with quote-evidence, 9 PHF6 papers (plain `pdftotext`), `read_excerpt` | both succeeded; 3 turns, 15 calls, 0 repairs, 0 owner interventions each; with skill 8/8 findings quoted, 16 quotes (8 exact + 8 normalised, 0 unmatched), all located in the PDF text; retrieval held constant by the host. **Defect:** bare `agentspell audit-quotes` in a job directory failed (exit 2) — fixed after this candidate | `docs/trials/2026-12-02_self_PHF6_paired_cand-99223de_handover.md` (trace archives contain owner research text and are not committed) |
+
+Fix from the paired-trial handover: `audit-quotes` resolves the current directory as the job when neither `--job` nor `--result` is given (same resolver as the other job commands); clear nonzero errors for a non-job directory, an unfinished job or a missing result file; the report states its evidence scope (`--result` alone = tool results only). Regression tests cover each handover criterion, and the release smoke now drives a self job and a bare `audit-quotes` through the installed CLI. Re-running the fixed code on the trial's with-skill trace reproduces the native audit exactly (8 exact, 8 normalised).
 
 Fixes from that assessment (P1/P2): labels accept ordinary filenames (parentheses etc.); operator skill states that `reply` is in the printed request, not `requests/*.json`, and how to quote paths; PDF guidance (reading order, no `-layout`, keep page breaks); `read_excerpt` records `meta.matches` and page locators; `agentspell audit-quotes` (exact / normalised / dehyphenated / unmatched).
 

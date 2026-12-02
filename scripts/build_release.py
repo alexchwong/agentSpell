@@ -173,6 +173,30 @@ def smoke(zip_path: Path, version: str) -> None:
         cli = subprocess.run([str(py), "-m", "agentspell", "--version"], cwd=project, env=env,
                              check=True, capture_output=True, text=True).stdout.strip()
         print("cli:", cli)
+        installed_self_job(tmp, project, env)
+
+
+def installed_self_job(tmp: Path, project: Path, env: dict) -> None:
+    """Drive a short self job through the installed CLI, ending with a bare audit-quotes."""
+    exe = tmp / "venv" / ("Scripts/agentspell.exe" if os.name == "nt" else "bin/agentspell")
+    (project / "note (1).txt").write_text("PHF6 variants were found in 4 individuals.", encoding="utf-8")
+
+    def cli(*args, cwd=project, stdin=None):
+        p = subprocess.run([str(exe), *args], cwd=cwd, env=env, input=stdin, capture_output=True, text=True)
+        return p.returncode, json.loads(p.stdout)
+
+    rc, out = cli("start", "--agent", "generic", "--task", "Quote the note.", "--context", "note (1).txt",
+                  "--job-dir", "job", "--host", "smoke")
+    assert rc == 0 and out["status"] == "pending", out
+    reply = json.dumps({"run_id": out["run_id"], "turn_id": "t1", "type": "final",
+                        "text": 'Finding: "PHF6 variants were found in 4 individuals" [note (1).txt]'})
+    rc, out = cli("advance", "--reply", "-", cwd=project / "job", stdin=reply)
+    assert rc == 0 and out["status"] == "succeeded", out
+    rc, audit = cli("audit-quotes", cwd=project / "job")
+    assert rc == 0 and audit["counts"]["exact"] == 1, audit
+    rc, err = cli("audit-quotes", cwd=project)
+    assert rc == 2 and "error" in err, err
+    print("installed self job + bare audit-quotes: OK")
 
 
 def main(argv=None) -> int:
