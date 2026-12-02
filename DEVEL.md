@@ -83,6 +83,7 @@ describes. Merge with existing coverage instead of copying it. Do not add `HANDO
 | `audit.py` | `audit-quotes`: exact / normalised / dehyphenated / unmatched against delivered evidence |
 | `resources/` | generic agent, example reviewer, quote-evidence skill, `harness.py`, workbench page |
 | `release_root/` | ZIP-root `SKILL.md`, `README.md`, `install.py`, `ui.py` |
+| `scripts/` | `build_release.py`, `check_artifact.py`, `compare_artifacts.py`, `qualify.py` (shipped as `tools/qualify.py`), `make_owner_guide.py` (regenerates `docs/owner_release_guide.pdf`; needs reportlab, dev only) |
 
 ## Tests
 
