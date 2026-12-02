@@ -56,7 +56,19 @@ def capability(name: str, description: str, parameters: Mapping[str, Any], *, sc
     return wrap
 
 
+@dataclass(frozen=True)
+class ToolResult:
+    """Optional capability return value: ``content`` goes to the model as usual; ``meta`` (a
+    JSON-serialisable dict) is recorded with the call in ``RunResult.outputs`` for the caller,
+    e.g. ``{"matches": 0}`` so a harness can tell an empty search from a failed one."""
+
+    content: Any
+    meta: Mapping[str, Any] = field(default_factory=dict)
+
+
 def render_output(value: Any) -> str:
+    if isinstance(value, ToolResult):
+        value = value.content
     if isinstance(value, str):
         return value
     return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
@@ -91,6 +103,16 @@ def excerpt_reader(documents, *, name: str = "read_excerpt") -> Capability:
     else:
         texts = {d.label: d.text for d in documents}
 
+    def pages(text: str, start: int, end: int) -> list[int] | None:
+        if "\f" not in text:
+            return None
+        return [text.count("\f", 0, start) + 1, text.count("\f", 0, max(start, end - 1)) + 1]
+
+    def header(source: str, text: str, start: int, end: int) -> str:
+        pg = pages(text, start, end)
+        loc = "" if pg is None else (f" page={pg[0]}" if pg[0] == pg[1] else f" pages={pg[0]}-{pg[1]}")
+        return f"[source={source} chars={start}-{end} of {len(text)}{loc}]"
+
     def read_excerpt(source: str, query: str | None = None, offset: int = 0, length: int = 1500):
         if source not in texts:
             raise CapabilityError(f"unknown source {source!r}; available: {sorted(texts)}")
@@ -98,7 +120,9 @@ def excerpt_reader(documents, *, name: str = "read_excerpt") -> Capability:
         if query is None:
             start = min(int(offset), len(text))
             end = min(start + int(length), len(text))
-            return f"[source={source} chars={start}-{end} of {len(text)}]\n{text[start:end]}"
+            meta = {"source": source, "mode": "offset", "matches": None,
+                    "passages": [{"start": start, "end": end, "pages": pages(text, start, end)}]}
+            return ToolResult(f"{header(source, text, start, end)}\n{text[start:end]}", meta)
         low, q = text.lower(), query.lower()
         hits, pos = [], 0
         while len(hits) < 3:
@@ -107,14 +131,18 @@ def excerpt_reader(documents, *, name: str = "read_excerpt") -> Capability:
                 break
             hits.append(i)
             pos = i + max(1, len(q))
+        total = low.count(q) if q else 0
         if not hits:
-            return f"[source={source}] no match for {query!r} ({len(text)} chars searched)"
-        parts = []
+            return ToolResult(f"[source={source}] no match for {query!r} ({len(text)} chars searched)",
+                              {"source": source, "mode": "query", "query": query, "matches": 0, "passages": []})
+        parts, passages = [], []
         for i in hits:
             start = max(0, i - length // 2)
             end = min(len(text), start + length)
-            parts.append(f"[source={source} chars={start}-{end} of {len(text)}]\n{text[start:end]}")
-        return "\n\n".join(parts)
+            parts.append(f"{header(source, text, start, end)}\n{text[start:end]}")
+            passages.append({"start": start, "end": end, "pages": pages(text, start, end)})
+        return ToolResult("\n\n".join(parts), {"source": source, "mode": "query", "query": query,
+                                                "matches": total, "passages": passages})
 
     desc = ("Read an exact excerpt from one of the assigned documents, by query or by character "
             "offset. Read-only. Quote only text returned by this tool.")

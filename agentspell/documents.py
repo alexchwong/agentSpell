@@ -7,7 +7,9 @@ from pathlib import Path
 
 from ._util import sha256_bytes
 
-LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,127}$")
+# Labels are display names and lookup keys only; staged files get a separate sanitised name.
+# Any printable text up to 200 characters, without path separators or surrounding spaces.
+LABEL_RE = re.compile(r"^(?!\s)(?!.*\s$)[^\x00-\x1f\x7f/\\]{1,200}$")
 
 
 @dataclass(frozen=True)
@@ -22,7 +24,8 @@ class Document:
 
     def __post_init__(self) -> None:
         if not isinstance(self.label, str) or not LABEL_RE.match(self.label):
-            raise ValueError(f"document label {self.label!r} must be 1-128 letters, digits, '.', '_', '-' or spaces")
+            raise ValueError(f"document label {self.label!r} must be 1-200 printable characters without "
+                             "'/', '\\', control characters or leading/trailing spaces")
         if not isinstance(self.text, str):
             raise TypeError("document text must be a str")
 

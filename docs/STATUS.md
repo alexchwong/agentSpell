@@ -16,7 +16,7 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 | 0 | Bootstrap (plan, AGENTS.md, CLAUDE.md, STATUS, CI) | done |
 | 1 | Installable skeleton | done: in-tree backend, wheel, offline ZIP, install.py, ci / pr-release-checks / main-package workflows |
 | 2 | Callable agent | done (deterministic): loaders, skill selection, generic agent, preflight, snapshots, capabilities, bounded loop, Stop, results, modelSpell adapter, example harness. Live OpenRouter trial pending (needs owner credential). |
-| 3 | Early self feasibility and recovery | implemented; **awaiting owner phone trial** with the dev ZIP (see below) |
+| 3 | Early self feasibility and recovery | normal-path phone trial **passed** on dev `393f82a` (ChatGPT sandbox host, 0 owner interventions); P1 fixes applied. Recovery trial (interrupt/resume/duplicate/after-Stop) still to be run live on the PR candidate. |
 | 4 | Browser workbench | not started |
 | 5 | PR candidate to release | not started |
 
@@ -36,9 +36,17 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 | SHA-256 | `125ba5661d214cbb6844fc9b5af842c8a34d89136406b0db44fd65386bf2ad2f` |
 | Assistant dry run | 2026-12-02, Claude Code cloud workspace, fresh install from the ZIP, synthetic note: start + 2 advances, 2 excerpts dispatched, succeeded, 0 owner interventions; late reply refused (exit 3). Not the owner trial. |
 
+## Trials
+
+| Date | Build | Host | Task | Result | Record |
+|---|---|---|---|---|---|
+| 2026-12-02 | dev `393f82a` (ZIP SHA-256 `125ba566…ad2f`) | ChatGPT GPT-6.2, Linux sandbox (host label, not attested) | reviewer + quote-evidence, 9 PHF6/CHIP papers, `read_excerpt`, self | succeeded; 4 turns, 20 calls, 0 repairs, 0 owner interventions, 96 s; quotes 11/13 normalised matches, 2 need column reconstruction; 2 failed starts (escaped path; label rejected parentheses) | `docs/trials/2026-12-02_self_PHF6_dev-393f82a_assessment.md` |
+
+Fixes from that assessment (P1/P2): labels accept ordinary filenames (parentheses etc.); operator skill states that `reply` is in the printed request, not `requests/*.json`, and how to quote paths; PDF guidance (reading order, no `-layout`, keep page breaks); `read_excerpt` records `meta.matches` and page locators; `agentspell audit-quotes` (exact / normalised / dehyphenated / unmatched).
+
 ## Open items and owner decisions
 
-- **Phone trial pending (M3).** Owner runs the dev ZIP on a phone-accessible host with one prompt; record host/version, CLI invocations, host actions, owner interventions (target 0) here.
+- Live recovery trial (M3) and paired with/without-skill qualification on both routes (M5) pending on the PR candidate.
 - Live OpenRouter trial pending (needs owner credential).
 - Context-window preflight is not implemented: modelSpell exposes no reliable per-request token count before sending. Provider errors are preserved verbatim (sanitised).
 - Windows is supported through WSL2 only (job locking uses `fcntl`).

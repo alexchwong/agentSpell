@@ -30,7 +30,8 @@ The installation lives in the extracted directory (default `agentspell/.venv`). 
 
 - **Agent**: an attached `AGENT.md`, or a packaged one. `agentspell examples` prints paths of the packaged `reviewer` agent, `quote-evidence` skill and example harness. `--agent generic` selects the bundled generic agent (no tools).
 - **Worker skills**: each attached worker `SKILL.md` is passed with its own `--skill PATH`, in the order the owner gave. A file named exactly `SKILL.md` must sit in a directory with the skill's `name`; if it does not (for example an upload directory), copy it to `inputs/<name>/SKILL.md` first. Keep same-named files distinct (separate directories).
-- **Evidence**: agentSpell reads UTF-8 text only. Convert PDFs with your own tools first (for example `pdftotext -layout paper.pdf paper.txt`), and check the text is readable. Use `--document FILE` for long papers (listed by name; the agent reads passages through `read_excerpt`) and `--context FILE` for short material shown in full.
+- **Evidence**: agentSpell reads UTF-8 text only. Convert PDFs with your own tools first, in reading order and keeping page breaks: `pdftotext paper.pdf paper.txt` (do **not** use `-layout`: it puts two-column pages side by side and interleaves sentences, which breaks retrieval and exact quotes). `pdftotext` writes a form feed between pages; keep it, and `read_excerpt` then reports page numbers. Spot-check a two-column page for interleaving. Use `--document FILE` for long papers (listed by name; the agent reads passages through `read_excerpt`) and `--context FILE` for short material shown in full.
+- **File names**: any ordinary filename works as a document label, including spaces and parentheses (for example `41375_2024_Article_2340(1).txt`). Put paths in double quotes and do not backslash-escape characters inside the quotes. The label is the file name; give same-named files distinct names before staging.
 - **Eligibility**: only stage material that is public or already approved for this host. If the owner marked anything device-only, do not upload it here; say so.
 
 ## 3. Start the job
@@ -51,7 +52,7 @@ Add `--local-only` when the owner says to keep the job within this host. Omit `-
 
 ## 4. Answer every turn
 
-Each request contains `run_id`, `turn_id`, `instructions` (who you are for this job), `messages` (task, evidence, earlier turns and tool results), `tools`, `output`, `remaining` and `reply` (exact reply shapes).
+Read the request that `start`, `advance` or `show` **prints** (under `request`). It contains `run_id`, `turn_id`, `instructions` (who you are for this job; full view), `messages` (full view) or `new_messages` (compact view), `tools`, `output`, `remaining` and `reply` (the exact reply shapes for this turn). The files under `requests/` are agentSpell's internal record of the full logical request; they do not carry `reply` and you do not need to read them unless a message points to a `content_file`.
 
 1. If a message has a `content_file` (or `text_file`) instead of inline content, read that file.
 2. Act as the agent in `instructions`. Use only the evidence in the messages and results returned by agentSpell tools. Do not use your own search, browsing or file reading to gather evidence for the answer.
@@ -81,11 +82,12 @@ Rules: copy `run_id` and `turn_id` from the current request; never invent call I
 
 ## 6. Report
 
-When the job ends, run `agentspell result --no-events` and report:
+When the job ends, run `agentspell result --no-events` and, for a review that quotes evidence, `agentspell audit-quotes` (matches each quote in the answer against the excerpts actually delivered: exact, normalised, dehyphenated or unmatched). Report:
 
 - `status`, the final answer (`text`), and any `error`;
 - each tool call in `outputs` (name, arguments, status) and the excerpts delivered;
 - agent ID and revision, active skills in order, and their SHA-256 digests;
+- the quote audit counts and any unmatched or dehyphenated quotes (a match shows the words were delivered, not that they support the finding);
 - counters (turns, tool calls, repairs); installed `agentspell --version`, modelSpell version and `MANIFEST.json` source commit;
 - your host and version, how many `agentspell` invocations you made, and how many times the owner had to intervene (target: zero).
 

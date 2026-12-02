@@ -13,7 +13,7 @@ Self route (the active coding assistant answers each turn): ``start_self``, ``ad
 from ._version import __version__
 from .agent import Agent
 from .api_route import ModelBinding, StopHandle, model, run
-from .capabilities import Capability, capability, excerpt_reader
+from .capabilities import Capability, ToolResult, capability, excerpt_reader
 from .documents import Document
 from .engine import Limits
 from .errors import (AgentSpellError, CapabilityError, DefinitionError, PreflightError, SchemaError,
@@ -23,7 +23,7 @@ from .selfroute import Exchange, advance_self, result_self, show_self, start_sel
 from .skills import WorkerSkill, load_skill
 
 __all__ = [
-    "__version__", "Agent", "WorkerSkill", "load_skill", "Document", "Capability", "capability",
+    "__version__", "Agent", "WorkerSkill", "load_skill", "Document", "Capability", "ToolResult", "capability",
     "excerpt_reader", "Limits", "ModelBinding", "model", "run", "StopHandle", "RunResult",
     "AgentSpellError", "DefinitionError", "PreflightError", "SchemaError", "SubmissionError",
     "CapabilityError", "start_self", "advance_self", "show_self", "stop_self", "result_self", "Exchange",

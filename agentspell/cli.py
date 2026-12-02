@@ -173,6 +173,12 @@ def cmd_run(args) -> int:
     return 0 if r.ok else 1
 
 
+def cmd_audit_quotes(args) -> int:
+    from .audit import audit_job
+    _emit(audit_job(args.job if args.job or not args.result else None, args.result))
+    return 0
+
+
 def cmd_examples(args) -> int:
     from .paths import example_path, resource_root
     _emit({"generic_agent": str(resource_root() / "agents" / "generic" / "AGENT.md"),
@@ -229,6 +235,11 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--job-dir", help="also persist the run record here")
     r.add_argument("--no-events", action="store_true")
     r.set_defaults(fn=cmd_run)
+
+    aq = sub.add_parser("audit-quotes", help="match quotes in the final answer against delivered evidence")
+    aq.add_argument("--job", help="finished job directory (default: current directory)")
+    aq.add_argument("--result", help="a result.json file instead of a job directory")
+    aq.set_defaults(fn=cmd_audit_quotes)
 
     e = sub.add_parser("examples", help="print paths of the packaged agents, skill and harness")
     e.set_defaults(fn=cmd_examples)

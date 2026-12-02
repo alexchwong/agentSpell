@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 from ._util import now_iso, sanitise_error
 from .agent import Agent
-from .capabilities import Capability, render_output
+from .capabilities import Capability, ToolResult, render_output
 from .documents import Document
 from .errors import CapabilityError, PreflightError
 from .result import TERMINAL, RunResult
@@ -470,12 +470,15 @@ class Job:
             self._uncertain(turn_id, calls, idx, "the capability raised after invocation ("
                             + sanitise_error(e) + "); outcome unknown and not replayed")
             return False
+        extra: dict = {}
         try:
             content = render_output(out)
+            if isinstance(out, ToolResult) and out.meta:
+                extra["meta"] = json.loads(json.dumps(dict(out.meta), default=str))
         except Exception as e:  # unserialisable return: the call did run
             content = "Error: capability returned an unserialisable value: " + sanitise_error(e)
-        after_stop = self.stop_requested()
-        extra = {"completed_after_stop": True} if after_stop else {}
+        if self.stop_requested():
+            extra["completed_after_stop"] = True
         self._deliver(turn_id, call, "ok", content, **extra)
         return True
 
