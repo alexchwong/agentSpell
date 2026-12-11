@@ -108,3 +108,31 @@ jobs:
             b=rebuild/$(basename "$f")
             python -c "import hashlib,sys; a,b=[hashlib.sha256(open(p,'rb').read()).hexdigest() for p in sys.argv[1:]]; print(a, b, sys.argv[1]); sys.exit(a!=b)" "$f" "$b"
           done
+
+  release-qualification:
+    needs: [candidate, install-matrix]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.candidate.outputs.artifact }}
+          path: cand
+      - name: Verify candidate against live-qualified reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release_on_merge.py qualify cand --record qualification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-qualification
+          path: qualification.json
+          if-no-files-found: error
+          overwrite: true

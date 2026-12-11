@@ -159,9 +159,12 @@ driver does not tick gates or edit GitHub.
 merges only after qualification, using a merge commit and keeping `devel`. This is the only
 release approval; no deployment environment or manual workflow dispatch is required.
 
-`main-package` verifies the exact final artifact against the current-head candidate announced by
-the owner account before publishing. For independent post-merge verification, use the **actual
-qualified** candidate ZIP and its recorded digest:
+The required `release-qualification` job compares the PR candidate to the digest-pinned
+reference in `release/qualification.json`. Changing the package payload requires fresh
+qualification and an updated reference. `main-release.yml` consumes the exact merged PR's CI
+record and verifies the final artifact before publishing. PR comments are not workflow inputs.
+For independent post-merge verification of PR #1, the historical owner driver can compare a
+candidate ZIP with the final artifact; the automatic workflow covers the replacement PR.
 
 ```bash
 .venv/bin/python scripts/owner_checks.py final --work "$WORK/final-1" \
@@ -201,8 +204,8 @@ ledger and owner decisions; the second-edition PDF guide describes the supersede
 | Workflow | Trigger | Does |
 |---|---|---|
 | `ci.yml` | push to `devel` | pytest on Linux (3.10–3.13) and macOS (3.10, 3.13); package smoke |
-| `pr-release-checks.yml` | PR into `main` | tests on Linux/macOS × 3.10–3.13; candidate ZIP + smoke + artifact check; install matrix with byte-identical rebuild; uploads `agentSpell-candidate-pr<N>-<sha>` |
-| `main-package.yml` | push to `main` | tests; builds and uploads `agentSpell-main-<sha>` once; checks final payload against the qualified PR candidate; publishes an unreleased version from those exact files and verifies tag and public assets |
+| `pr-release-checks.yml` | PR into `main` | tests, candidate smoke, byte-identical rebuild matrix, and required qualification against the pinned reference; uploads candidate and qualification record |
+| `main-release.yml` | push to `main` | tests; builds and uploads `agentSpell-main-<sha>` once; checks final payload against the PR candidate bound by the CI record; publishes from those exact files and verifies tag and public assets |
 
 Final artifact checksums can differ from the qualified candidate because the merge commit is
 recorded in the manifest; compare payloads with `scripts/compare_artifacts.py` and repeat only

@@ -60,7 +60,7 @@ def pr_view():
 
 
 def required_checks():
-    return {"candidate"} | {f"test ({os}, {v})" for os in ("ubuntu-latest", "macos-latest")
+    return {"candidate", "release-qualification"} | {f"test ({os}, {v})" for os in ("ubuntu-latest", "macos-latest")
                             for v in ("3.10", "3.11", "3.12", "3.13")} | {
         f"install-matrix ({os}, {v})" for os in ("ubuntu-latest", "macos-latest") for v in ("3.10", "3.13")}
 
@@ -280,7 +280,7 @@ def final(args, work):
             "expected the owner to use Create a merge commit on the release PR")
     ancestry = api(f"compare/{qualified['source']['pr_head_sha']}...{pr['headRefOid']}")
     require(ancestry["status"] in ("identical", "ahead"), "qualified PR head is not an ancestor of the merged head")
-    runs = api(f"actions/workflows/main-package.yml/runs?head_sha={sha}&branch=main&event=push&per_page=100")
+    runs = api(f"actions/workflows/main-release.yml/runs?head_sha={sha}&branch=main&event=push&per_page=100")
     require(runs["total_count"] == 1, "expected exactly one main-package run for the release merge")
     run, = runs["workflow_runs"]
     require((run["head_sha"], run["head_branch"], run["event"], run["conclusion"]) == (sha, "main", "push", "success"),

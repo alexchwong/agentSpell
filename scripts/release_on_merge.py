@@ -10,7 +10,11 @@ import re
 import tempfile
 
 from compare_artifacts import compare
-from owner_checks import candidate_announcement, gh, require, required_checks, verify_assets, verify_bundle
+from owner_checks import digest, gh, require, required_checks, verify_assets, verify_bundle
+
+ROOT = Path(__file__).resolve().parents[1]
+RECORD = "release-qualification"
+ALLOWED = {"identical", "documentation_only", "provenance_only"}
 
 
 def api(repo, path):
@@ -21,6 +25,37 @@ def existing_tag(repo, version):
     ref = f"refs/tags/v{version}"
     matches = [r for r in api(repo, f"git/matching-refs/tags/v{version}") if r["ref"] == ref]
     return {k: matches[0]["object"][k] for k in ("type", "sha")} if matches else None
+
+
+def artifact(repo, run, name, *, required=True):
+    data = api(repo, f"actions/runs/{run}/artifacts?name={name}&per_page=100")
+    matches = [a for a in data["artifacts"] if a["name"] == name and not a["expired"]]
+    require(len(matches) <= 1, f"ambiguous artifact {name} in run {run}")
+    require(matches or not required, f"missing artifact {name} in run {run}")
+    return matches[0] if matches else None
+
+
+def download(repo, run, name, directory):
+    gh("run", "download", str(run), "-R", repo, "--name", name, "--dir", str(directory))
+
+
+def qualify(repo, identity, candidate_dir, work):
+    """Compare against the checked-in reference descriptor, never a PR comment."""
+    version, run = identity["version"], identity["workflow_run"]
+    reference = json.loads((ROOT / "release/qualification.json").read_bytes())
+    require(reference["version"] == version, "no qualified reference for this version")
+    name = f"agentSpell-candidate-pr{identity['pr_number']}-{identity['commit'][:7]}"
+    asset = artifact(repo, run, name)
+    zip_path, _ = verify_bundle(candidate_dir, "candidate", identity, version=version)
+    download(repo, reference["run"], reference["artifact"], work)
+    baseline = work / reference["zip"]
+    require(digest(baseline) == reference["sha256"], "qualified reference digest mismatch")
+    comparison = compare(baseline, zip_path)
+    require(comparison["verdict"] in ALLOWED,
+            f"candidate payload changed; requalify: {comparison['requalify']}")
+    print(f"Qualification: {comparison['verdict']} against {baseline.name}")
+    return {**identity, "artifact_id": asset["id"], "sha256": digest(zip_path),
+            "reference_sha256": reference["sha256"], "verdict": comparison["verdict"]}
 
 
 def verify_candidate(repo, commit, tree, version, final_zip, download_dir):
@@ -35,30 +70,39 @@ def verify_candidate(repo, commit, tree, version, final_zip, download_dir):
     parents = [p["sha"] for p in merge["parents"]]
     require(len(parents) == 2 and parents[1] == head and merge["tree"]["sha"] == tree,
             "expected a merge commit of the qualified PR head")
-    details = json.loads(gh("pr", "view", str(number), "-R", repo, "--json",
-                            "state,headRefOid,headRefName,baseRefName,comments"))
-    announced = candidate_announcement(details, number=number, repo=repo, state="MERGED")
-    require((announced["pr_head_sha"], announced["tree"]) == (head, tree),
-            "qualified candidate is not for the merged PR head and tree")
-    run_id = announced["run_id"]
-    run = api(repo, f"actions/runs/{run_id}")
-    require((run["path"], run["event"], run["head_branch"], run["head_sha"], run["conclusion"]) == (
-        ".github/workflows/pr-release-checks.yml", "pull_request", "devel", head, "success"),
-        "qualified run is not the successful PR release workflow for this head")
-    require(any(p["number"] == number and p["head"]["sha"] == head and p["base"]["sha"] == parents[0]
-                for p in run["pull_requests"]), "qualified run is not associated with the merged PR and base")
+    records = api(repo, "actions/workflows/pr-release-checks.yml/runs?event=pull_request"
+                  f"&head_sha={head}&branch=devel&status=success&per_page=100")
+    require(records["total_count"] <= 100, "too many candidate runs for exact head")
+    matches = []
+    for run in records["workflow_runs"]:
+        require((run["path"], run["event"], run["head_branch"], run["head_sha"], run["conclusion"]) == (
+            ".github/workflows/pr-release-checks.yml", "pull_request", "devel", head, "success"),
+            "unexpected candidate workflow metadata")
+        if artifact(repo, run["id"], RECORD, required=False):
+            directory = download_dir.parent / str(run["id"])
+            download(repo, run["id"], RECORD, directory)
+            record = json.loads((directory / "qualification.json").read_bytes())
+            if (record["pr_number"], record["pr_head_sha"], record["parents"], record["tree"]) == (
+                    str(number), head, parents, tree):
+                matches.append((str(run["id"]), record))
+    require(len(matches) == 1, "expected one qualification record for the exact merged PR and tree")
+    run_id, record = matches[0]
+    reference = json.loads((ROOT / "release/qualification.json").read_bytes())
+    require(record["workflow_run"] == run_id and record["version"] == version
+            and record["reference_sha256"] == reference["sha256"] and record["verdict"] in ALLOWED,
+            "qualification record does not match the run, version or reference")
     jobs = api(repo, f"actions/runs/{run_id}/jobs?filter=latest&per_page=100")["jobs"]
-    require({j["name"] for j in jobs if j["conclusion"] == "success"} >= required_checks(),
+    require({j["name"] for j in jobs if j["conclusion"] == "success"} >= required_checks() | {RECORD},
             "qualified run did not pass all release checks")
-    tested = api(repo, f"git/commits/{announced['commit']}")
+    tested = api(repo, f"git/commits/{record['commit']}")
     require(tested["tree"]["sha"] == tree and [p["sha"] for p in tested["parents"]] == parents,
             "tested commit does not match the merge tree and parents")
-    gh("run", "download", run_id, "-R", repo, "--name", announced["artifact"], "--dir", str(download_dir))
-    candidate, _ = verify_bundle(download_dir, "candidate", {
-        **announced, "workflow_run": run_id, "pr_number": str(number),
-    }, version=version)
+    name = f"agentSpell-candidate-pr{number}-{record['commit'][:7]}"
+    require(artifact(repo, run_id, name)["id"] == record["artifact_id"], "qualified artifact ID mismatch")
+    download(repo, run_id, name, download_dir)
+    candidate, _ = verify_bundle(download_dir, "candidate", record, version=version)
     comparison = compare(candidate, final_zip)
-    require(comparison["verdict"] in {"identical", "documentation_only", "provenance_only"},
+    require(comparison["verdict"] in ALLOWED,
             f"final payload differs from the qualified candidate: {comparison['requalify']}")
     print(f"G11: {comparison['verdict']} against qualified PR #{number}, run {run_id}")
 
@@ -89,11 +133,28 @@ def release_notes(news, version, repo, run, path, manifest, assets):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("verify", "publish"))
+    parser.add_argument("mode", choices=("qualify", "verify", "publish"))
     parser.add_argument("directory", type=Path)
     parser.add_argument("--verified-checksums")
+    parser.add_argument("--record", type=Path)
     args = parser.parse_args(argv)
     repo, commit, run = (os.environ[key] for key in ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID"))
+    if args.mode == "qualify":
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        pr = event["pull_request"]
+        require(os.environ["GITHUB_EVENT_NAME"] == "pull_request" and args.record is not None
+                and pr["head"]["repo"]["full_name"] == repo and pr["head"]["ref"] == "devel"
+                and pr["base"]["ref"] == "main", "qualification requires a same-repository devel → main PR")
+        tested = api(repo, f"git/commits/{commit}")
+        parents = [p["sha"] for p in tested["parents"]]
+        require(parents == [pr["base"]["sha"], pr["head"]["sha"]], "tested PR merge parents do not match event")
+        version = json.loads((args.directory / "MANIFEST.json").read_bytes())["version"]
+        with tempfile.TemporaryDirectory() as temp:
+            record = qualify(repo, {"version": version, "commit": commit, "tree": tested["tree"]["sha"],
+                                    "parents": parents, "workflow_run": run, "pr_number": str(pr["number"]),
+                                    "pr_head_sha": parents[1]}, args.directory, Path(temp))
+        args.record.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        return
     require(os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == "refs/heads/main",
             "release must run from a push to main")
     manifest = json.loads((args.directory / "MANIFEST.json").read_bytes())

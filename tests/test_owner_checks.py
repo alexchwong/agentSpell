@@ -97,7 +97,7 @@ def test_final_requires_compatible_payload(owner, monkeypatch, tmp_path, changed
     run = {"head_sha": merge, "head_branch": "main", "event": "push", "conclusion": "success", "id": 123}
     responses = {f"git/commits/{merge}": {"parents": [{"sha": "old"}, {"sha": source}], "tree": {"sha": "new"}},
                  f"compare/{source}...{source}": {"status": "identical"},
-                 f"actions/workflows/main-package.yml/runs?head_sha={merge}&branch=main&event=push&per_page=100":
+                 f"actions/workflows/main-release.yml/runs?head_sha={merge}&branch=main&event=push&per_page=100":
                      {"total_count": 1, "workflow_runs": [run]}}
     monkeypatch.setitem(env, "api", responses.__getitem__)
     monkeypatch.setitem(env, "pr_view", lambda: {"state": "MERGED", "mergeCommit": {"oid": merge}, "headRefOid": source})

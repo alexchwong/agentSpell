@@ -81,8 +81,19 @@ Fixes from that assessment (P1/P2): labels accept ordinary filenames (parenthese
   no phone repeat is required. This does not waive the self tests or merge and publication approvals.
 - **Owner decision:** merging the qualified PR is the only release approval. No `release`
   environment or manual dispatch. Keep `main` protection and automate G11–G12 after merge.
-- Candidate `887dc0f` is qualified. The workflow change needs fresh PR CI and a comparison
-  against that qualified ZIP before merge. Do not merge using the old workflow.
+- Candidate `887dc0f` is qualified. Its exact ZIP is the digest-pinned reference for the
+  replacement workflow's required `release-qualification` job.
+
+### Release history reset
+
+- Restored `main` to `271fff6` and `devel` to `34f581c`, the two parents of the first merge.
+  PRs #1 and #2 and failed runs `48713641127` and `48716078799` remain historical records;
+  neither published. `main` protection was restored after the rewind.
+- The two failed runs depended on an Actions PR association that disappeared and on a PR
+  comment that was never required by CI. The replacement workflow binds the PR candidate
+  to the exact head, tested tree, ordered parents, run, artifact ID and ZIP digest before merge.
+  The post-merge workflow uses that CI record, not comments or the run's PR association.
+  G10–G12 remain pending for the replacement release PR.
 - **Owner decision (2026-12-11): fix both CLI issues before 0.1.0 and repeat G3/G5.** `result`
   now reports read-only progress for an unfinished self job, and `stop` exits 0 when it records
   Stop. A terminal cancelled `result` still exits 1. This supersedes the deferral recommendation
