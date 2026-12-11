@@ -58,6 +58,12 @@ agentspell stop            # no further dispatch or turns
 agentspell result --no-events && agentspell audit-quotes
 ```
 
+While a self job is unfinished, `result` exits 0 and prints a progress snapshot with `status`,
+`pending_turn`, counters and tool outputs so far. It does not redeliver the request or resume work;
+use `show` for that. A successful `stop` command exits 0 even though the job is `cancelled` (or
+finishing an in-flight call). A terminal `result` still exits 1 for cancellation or failure.
+Check `status` before auditing a result: an unfinished snapshot is not a final answer.
+
 Each printed request carries `run_id`, `turn_id`, instructions, messages, tools, limits and the exact `reply` shapes. A reply is either a final answer (`text`, `text_file` or, for a JSON contract, `value`) or an ordered list of tool calls. agentSpell assigns call IDs, claims each reply atomically, and refuses stale, wrong-run, duplicate and post-Stop replies without executing anything. The same operations are available in Python as `start_self`, `advance_self`, `show_self`, `stop_self` and `result_self`.
 
 ## Workbench

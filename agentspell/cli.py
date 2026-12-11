@@ -133,14 +133,24 @@ def cmd_show(args) -> int:
 
 def cmd_stop(args) -> int:
     from .selfroute import stop_self
-    return _exchange_out(stop_self(_job(args)))
+    _emit(stop_self(_job(args)).to_dict())
+    return 0
 
 
 def cmd_result(args) -> int:
-    from .selfroute import result_self
-    r = result_self(_job(args))
+    from .result import TERMINAL
+    from .selfroute import progress_self, result_self
+    job = _job(args)
+    r = result_self(job)
     if r is None:
-        return _fail("no_result", "the run has not ended; run `agentspell show`", 1)
+        progress = progress_self(job)
+        if progress["status"] not in TERMINAL:
+            _emit(progress)
+            return 0
+        # A concurrent advance can finish between the two reads.
+        r = result_self(job)
+        if r is None:
+            return _fail("no_result", "terminal result is not available; retry `agentspell result`", 1)
     _emit(r.to_dict(events=not args.no_events))
     return 0 if r.ok else 1
 

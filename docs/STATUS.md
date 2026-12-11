@@ -24,6 +24,7 @@ Plan: `docs/agentSpell_development_plan_v1.4.md` · Target release 0.1.0
 
 | Date | Commit | What | Result |
 |---|---|---|---|
+| 2026-12-11 | local changes on `a532c54` | Repo-only owner checks, offline regression suite (98 tests), fresh candidate install and local build smoke | pass; live gates unchanged |
 | 2026-12-02 | guide 2nd ed. | `pytest` 90 passed; owner guide reissued for remaining gates (detailed laptop/OpenRouter phase); `tools/qualify.py models`, `providers`, `check` (classified documentation by `compare_artifacts.py`) | pass |
 | 2026-12-02 | docs/tooling | `pytest` 89 passed; README/NEWS/DEVEL/.clinerules aligned with other Spell repos; `tools/qualify.py` shipped in the ZIP; `compare_artifacts.py`; `publish.yml`. `compare_artifacts.py` vs `af35414`-equivalent build: documentation_only | pass |
 | 2026-12-02 | audit fix | `pytest` 87 passed; dev ZIP smoke incl. installed self job + bare `audit-quotes` | pass |
@@ -75,9 +76,51 @@ Fixes from that assessment (P1/P2): labels accept ordinary filenames (parenthese
 
 ## Open items and owner decisions
 
-- Open owner gates: G6, G7, G9 (API part), G10–G12.
-- **Owner decision (recommend defer to 0.1.1).** From the G5 trial: (1) `agentspell result` on a pending self job exits 1 with `no_result`, so the host derived counters from `remaining`; it could instead return the job with status `waiting`, its counters and outputs so far. (2) `agentspell stop` exits 1 because `cancelled` is a non-success status, although the Stop itself succeeded. Both are usability changes to `cli.py`/`selfroute.py`; making them now changes the qualified payload and requires repeating G3 and G5.
+- Open qualification: repeat G3 and G5 on the CLI-fix candidate; then record G6, G7, updated G9,
+  and G10–G12. Earlier self observations above apply to the named historical candidates only.
+- **Owner decision (2026-12-11): fix both CLI issues before 0.1.0 and repeat G3/G5.** `result`
+  now reports read-only progress for an unfinished self job, and `stop` exits 0 when it records
+  Stop. A terminal cancelled `result` still exits 1. This supersedes the deferral recommendation
+  in the second-edition owner guide.
 - A commit after a qualified candidate changes the candidate. Requalify only when the package payload changes (wheel contents other than README-derived metadata, installer, operator `SKILL.md`, examples); compare with `scripts/compare_artifacts.py`.
 - Context-window preflight is not implemented: modelSpell exposes no reliable per-request token count before sending. Provider errors are preserved verbatim (sanitised).
 - Builds are byte-reproducible across OS and Python versions: wheel and ZIP entries are stored uncompressed with fixed timestamps and modes (DEFLATE output varied with the zlib version: the first PR #1 candidate `ba0ff54a…` could not be reproduced locally). The PR workflow now rebuilds the candidate on macOS/Linux × Python 3.10/3.13 and requires identical bytes.
 - Windows is supported through WSL2 only (job locking uses `fcntl`).
+
+### Owner-check automation handoff — 2026-12-11
+
+- Added `scripts/owner_checks.py` and offline regression tests. The command reference and evidence
+  handling rules are in `DEVEL.md` under **Owner release checks for PR #1 / 0.1.0**. No shipped
+  files, release workflow, or GitHub settings changed; no commit or push was made.
+- **Observed on Linux x86_64 / Python 3.13.13:** PR #1 was open at
+  `a532c545697146f5e5a4ae11ab901ffda0fa8251`. All 13 jobs in run `46889422065` passed.
+  The owner-account announcement identified tested commit `35a2cbad18bce320f35dcd8a3a08f4d64e820e94`,
+  tree `f298a6071b0614b7d219ed08b3917e91d7dcacb8`, and ZIP SHA-256
+  `6e96d5d6df713ea432dcf545ff0311380ab164361e4c723d55cfb8002674f0bf`. Downloaded the named
+  artifact, checked the outer asset set/digests and inner ZIP provenance/integrity, and installed
+  the candidate in a fresh venv without package-index access. The local-ZIP input path passed too.
+- **Verification:** `python -m pytest -q` in `.venv`: 98 passed. The offline dev-build smoke
+  passed, including an independent-project import and an installed self job with bare `audit-quotes`.
+  Comparing that dev ZIP to the downloaded candidate returned `provenance_only` (only the manifest
+  and checksum file differed), with no requalification indicated for this tooling change. The dev
+  ZIP was built from a dirty working tree and is not a release candidate.
+- **B1 read-only audit:** GitHub returned no active rules for `main`; the `release` environment
+  lookup returned HTTP 404 (not found or inaccessible to the current caller). The owner should
+  confirm settings in GitHub and configure missing protections before proceeding. Audit and preflight
+  JSON records are in the local temporary workspace `/tmp/agentspell-owner.OtEbXXNQ/`.
+- **Not run:** PHF6 PDF extraction and G6/G7; no paper directory or model/provider was supplied.
+  The OpenRouter key was not inspected or tested, and no OpenRouter calls were made. G9 still needs
+  the API evidence. G10–G12 remain pending: no merge, no live final-artifact verification, no
+  publication. Fixtures exercise the G11 decision, including rejection of a changed payload;
+  that does not qualify the eventual final artifact. See the later CLI follow-up for the owner's decision.
+
+### CLI follow-up — 2026-12-11
+
+- Applied the owner-approved fixes locally on `devel`. Offline verification on Linux / Python
+  3.13.13: 99 tests passed; dev-build smoke passed. Comparing the dirty-tree smoke ZIP with
+  `35a2cba` returned `payload_changed` (`requalify: self`). No new PR candidate was produced.
+- Confirmed the owner-supplied directory contains nine PDFs; no paper text was inspected or sent.
+  The owner authorized G6/G7 with requested model `qwen/qwen3.8-27B` and any tool-capable provider,
+  up to US$10 total. The model ID and provider have not been verified.
+  No paid runs were started and the credential was not checked. Run against the replacement
+  candidate, not the old artifact. No live gate was marked passed.

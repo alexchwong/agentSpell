@@ -123,6 +123,56 @@ agentspell/.venv/bin/python agentspell/tools/qualify.py check qual/report.json  
 `--endpoint lmstudio --base-url http://127.0.0.1:1234/v1` runs the same trial on a local model. A
 failed attempt stays recorded; rerun into a new `--out` directory.
 
+### Owner release checks for PR #1 / 0.1.0
+
+`scripts/owner_checks.py` is checkout-only, uses the standard library and read-only `gh`
+commands, and is not shipped. Run with Python 3.10+ on Linux, WSL2 or macOS. Use a private
+workspace **outside the checkout** and a new `--work` subdirectory per attempt:
+
+```bash
+WORK="$HOME/agentspell-owner"
+.venv/bin/python scripts/owner_checks.py qualify --work "$WORK/preflight-1"
+.venv/bin/python scripts/owner_checks.py audit --work "$WORK/settings-1"
+```
+
+`qualify` checks the newest owner-account candidate announcement against the open PR head,
+all 13 release jobs, tested commit/tree and ZIP hash; it downloads and installs the exact
+candidate offline. You can add `--zip /path/to/inner.zip` to reuse a downloaded ZIP (GitHub
+metadata is still checked). Add `--papers /path/to/nine-pdfs` to validate and convert the public
+evidence locally with plain `pdftotext`; resolve missing, duplicate or nearly empty inputs before
+running the trial. `preflight.json` records provenance and any paper digests, not paper text.
+
+For an **authorized paid trial**, add `--live --model author/slug --provider provider-slug` and
+provide `--papers` in a fresh `--work` directory. Choose the tool-capable model/provider and spending
+limit beforehand. The driver performs no key-presence or credit check; the actual trial inherits the
+shell's exported credential. It runs G6 via the shipped `qualify.py`, then G7 from an empty project
+if G6 passes. It does not retry a full paid attempt or change the provider. `qualification.json`
+holds statuses, run IDs and quote counts. Treat `evidence/` and `papers/` as private: they can contain
+paper excerpts or full text. Preserve failed attempts. Do not commit or upload those directories.
+Review quote relevance separately from text matching, combine the verified API summary with the
+existing self evidence for G9, and record only summaries and digests in STATUS and the PR. The
+driver does not tick gates or edit GitHub.
+
+`audit` produces `settings.json` with visible rules/checks and deployment settings. A missing or
+unreadable environment is not proof of absence; confirm it in GitHub settings. The owner configures
+protection, makes the CLI follow-up decision, and merges with a merge commit without deleting `devel`.
+
+After the owner's merge, use the **actual qualified** candidate ZIP and its recorded digest:
+
+```bash
+.venv/bin/python scripts/owner_checks.py final --work "$WORK/final-1" \
+    --qualified-zip "$QUALIFIED_ZIP" --qualified-sha256 "$QUALIFIED_SHA256"
+# Only after reviewing a passing final.json: owner dispatches publish and approves release.
+# After publication:
+.venv/bin/python scripts/owner_checks.py public --work "$WORK/public-1" \
+    --final-report "$WORK/final-1/final.json"
+```
+
+`final.json` records the exact `main-package` run ID, merge SHA/tree, candidate tree, asset hashes
+and payload verdict. Stop on any failure, including `payload_changed` even if the final workflow is
+green. `public.json` confirms the release tag and all five asset hashes against G11. The driver
+never merges, dispatches or publishes. A successful preflight is not a live qualification pass.
+
 ## Release ZIP
 
 `scripts/build_release.py --kind {dev,candidate,final}` writes `dist/agentspell-<version>-<sha>.zip`

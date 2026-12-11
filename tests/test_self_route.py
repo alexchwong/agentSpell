@@ -328,3 +328,26 @@ def test_cli_stdin_and_file_and_examples(tmp_path):
     pdf.write_bytes(b"%PDF-1.4 binary")
     bad = _cli(tmp_path, "start", "--agent", "generic", "--task", "t", "--context", str(pdf), "--job-dir", "j2")
     assert bad.returncode == 2 and "convert it to UTF-8 text" in bad.stdout
+
+
+def test_cli_result_progress_is_read_only_and_stop_acknowledges(tmp_path):
+    jd = tmp_path / "job"
+    started = _cli(tmp_path, "start", "--agent", "generic", "--task", "Say hi", "--job-dir", str(jd))
+    assert started.returncode == 0
+    req = json.loads(started.stdout)["request"]
+    before = (jd / "state.json").read_bytes()
+    progress = _cli(jd, "result", "--no-events")
+    assert progress.returncode == 0
+    data = json.loads(progress.stdout)
+    assert data["status"] == "waiting" and data["pending_turn"] == req["turn_id"]
+    assert data["counters"]["tool_calls"] == 0 and data["outputs"] == []
+    assert "request" not in data and not (jd / "result.json").exists()
+    assert (jd / "state.json").read_bytes() == before
+
+    stopped = _cli(jd, "stop")
+    assert stopped.returncode == 0 and json.loads(stopped.stdout)["status"] == "cancelled"
+    refused = _cli(jd, "advance", "--reply", "-", stdin=json.dumps({
+        "run_id": req["run_id"], "turn_id": req["turn_id"], "type": "final", "text": "late"}))
+    assert refused.returncode == 3
+    result = _cli(jd, "result", "--no-events")
+    assert result.returncode == 1 and json.loads(result.stdout)["status"] == "cancelled"

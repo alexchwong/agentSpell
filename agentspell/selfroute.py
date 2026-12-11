@@ -514,6 +514,16 @@ def result_self(job_dir: str | Path) -> RunResult | None:
     return None
 
 
+def progress_self(job_dir: str | Path) -> dict:
+    """Read persisted progress without delivering a request or loading capabilities."""
+    job_dir = Path(job_dir).resolve()
+    st = read_json(job_dir / "state.json")
+    return {"run_id": read_json(job_dir / "job.json")["run_id"], "status": st["status"],
+            "pending_turn": st.get("pending_turn"), "job_dir": str(job_dir),
+            "counters": {k: st[k] for k in ("turns", "tool_calls", "repairs")},
+            "outputs": st["outputs"]}
+
+
 def peek_self(job_dir: str | Path) -> dict:
     """Read-only snapshot for observers (the workbench): status, pending turn, the logical
     request and the result. Records no delivery and takes no lock."""
