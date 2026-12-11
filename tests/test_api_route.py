@@ -60,13 +60,23 @@ def test_recoverable_error_then_correction(paper):
 def test_oversized_batch_dispatches_nothing(paper):
     hits = []
     cap = Capability("read_excerpt", "d", {"type": "object"}, lambda **k: hits.append(k) or "x", scope="within")
-    calls = [(f"c{i}", "read_excerpt", {}) for i in range(3)]
+    calls = [(f"c{i}", "read_excerpt", {}) for i in range(21)]
     with FakeServer([tool_reply(calls)]) as srv:
-        r = run(Agent.load(REVIEWER), "t", model=binding(srv.url), capabilities=[cap],
-                limits=Limits(max_tool_calls=2))
+        r = run(Agent.load(REVIEWER), "t", model=binding(srv.url), capabilities=[cap])
     assert r.status == "limit_exhausted" and hits == []
+    assert r.error["kind"] == "max_tool_calls_per_turn"
     assert {o["status"] for o in r.outputs} == {"undispatched"}
     assert len(srv.requests) == 1  # no wrap-up model call
+
+
+def test_full_tool_batch_allowed_each_turn_without_spending_extra_model_turns():
+    cap = Capability("read_excerpt", "d", {"type": "object"}, lambda: "x", scope="within")
+    script = [tool_reply([(f"c{t}-{i}", "read_excerpt", {}) for i in range(20)]) for t in range(11)]
+    with FakeServer([*script, text_reply("done")]) as srv:
+        r = run(Agent.load(REVIEWER), "t", model=binding(srv.url), capabilities=[cap])
+    assert r.ok and r.counters["turns"] == len(srv.requests) == 12
+    assert r.counters["tool_calls"] == len(r.outputs) == 220
+    assert all(o["status"] == "ok" for o in r.outputs)
 
 
 def test_capability_error_vs_unexpected_exception(paper):

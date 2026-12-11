@@ -13,6 +13,7 @@
 - `local_only` withholds external or unknown-destination tools and refuses non-local API bindings before sending.
 - CLI: `start`, `advance`, `show`, `stop`, `result`, `run`, `audit-quotes`, `ui`, `examples`.
 - CLI `result` reports unfinished self-job progress; `stop` exits successfully when Stop is recorded.
+- Tool calls default to 20 per model turn, not 24 per run; the 12-turn default is unchanged.
 - `agentspell audit-quotes` classifies quoted passages as exact, normalised, dehyphenated or unmatched against delivered evidence.
 - Browser workbench on 127.0.0.1 for selecting agents, skills, evidence and models, running, stopping and reporting.
 - Offline release ZIP with operator `SKILL.md`, standard-library installer, bundled modelSpell 0.4.1 wheel and checksums.

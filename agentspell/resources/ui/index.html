@@ -81,7 +81,7 @@
       <label>JSON Schema for a structured answer (empty = text)</label><textarea id="schema" rows="3"></textarea>
       <div class="row">
         <div><label>Max turns</label><input type="number" id="limTurns" min="1"></div>
-        <div><label>Max tool calls</label><input type="number" id="limCalls" min="1"></div>
+        <div><label>Max tool calls per turn</label><input type="number" id="limCalls" min="1" placeholder="20"></div>
         <div><label>Max repairs</label><input type="number" id="limRepairs" min="0"></div>
         <div><label>Max seconds</label><input type="number" id="limSecs" min="1"></div>
       </div>
@@ -208,7 +208,7 @@ function renderRuns() {
   if (!STATE.runs.length) $("runList").append(el("li", "None yet.", "small"));
 }
 function config() {
-  const lim = { max_turns: $("limTurns").value, max_tool_calls: $("limCalls").value, max_repairs: $("limRepairs").value, max_seconds: $("limSecs").value };
+  const lim = { max_turns: $("limTurns").value, max_tool_calls_per_turn: $("limCalls").value, max_repairs: $("limRepairs").value, max_seconds: $("limSecs").value };
   return {
     route: route(), agent: $("agentSel").value, agent_text: $("agentText").value, skills: SELECTED_SKILLS.slice(),
     evidence: STATE.evidence.filter(e => EV_SEL[e.id] && EV_SEL[e.id].on).map(e => ({ id: e.id, inline: EV_SEL[e.id].inline })),

@@ -225,9 +225,12 @@ def _open(job_dir: Path, capabilities=None, *, need_callables: bool = True) -> J
         if cap.scope != c["scope"]:
             raise PreflightError(f"capability {name!r} scope changed from {c['scope']!r} to {cap.scope!r}")
         caps[name] = cap
+    limits = dict(j["limits"])
+    if "max_tool_calls" in limits and "max_tool_calls_per_turn" not in limits:
+        limits["max_tool_calls_per_turn"] = limits["max_tool_calls"]
     spec = RunSpec(run_id=j["run_id"], route="self", agent=agent, skills=skills, task=j["task"],
                    documents=docs, capabilities=caps, withheld=j["withheld"], output=j["output"],
-                   limits=Limits(**j["limits"]), local_only=j["local_only"], route_info=j["route_info"])
+                   limits=Limits(**limits), local_only=j["local_only"], route_info=j["route_info"])
     store = DirStore(job_dir)
     return Job(spec, store, store.load_state())
 

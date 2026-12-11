@@ -23,17 +23,20 @@ from .store import MemoryStore
 
 @dataclass(frozen=True)
 class Limits:
-    """Run bounds. ``max_turns`` counts every model turn, repairs included; ``max_tool_calls``
-    counts every attempted call, denials included; ``max_seconds`` is wall time from start."""
+    """Run bounds. Repairs count as model turns; each reply has its own tool-call cap."""
 
     max_turns: int = 12
-    max_tool_calls: int = 24
+    max_tool_calls_per_turn: int = 20
     max_repairs: int = 2
     max_seconds: float = 1800.0
     max_tool_result_chars: int = 8000
+    # Preserve the original cumulative budget when reopening an older self job.
+    max_tool_calls: int | None = None
 
     def __post_init__(self) -> None:
-        for k in ("max_turns", "max_tool_calls", "max_tool_result_chars"):
+        for k in ("max_turns", "max_tool_calls_per_turn", "max_tool_result_chars") + (
+            ("max_tool_calls",) if self.max_tool_calls is not None else ()
+        ):
             v = getattr(self, k)
             if isinstance(v, bool) or not isinstance(v, int) or v < 1:
                 raise PreflightError(f"limits.{k} must be a positive integer")
@@ -43,8 +46,11 @@ class Limits:
             raise PreflightError("limits.max_seconds must be positive")
 
     def to_dict(self) -> dict:
-        return {k: getattr(self, k) for k in ("max_turns", "max_tool_calls", "max_repairs",
-                                               "max_seconds", "max_tool_result_chars")}
+        out = {k: getattr(self, k) for k in ("max_turns", "max_tool_calls_per_turn", "max_repairs",
+                                             "max_seconds", "max_tool_result_chars")}
+        if self.max_tool_calls is not None:
+            out["max_tool_calls"] = self.max_tool_calls
+        return out
 
 
 @dataclass
@@ -244,7 +250,9 @@ class Job:
             "output": self.spec.output,
             "remaining": {
                 "turns": lim.max_turns - st["turns"],
-                "tool_calls": lim.max_tool_calls - st["tool_calls"],
+                "tool_calls_per_turn": lim.max_tool_calls_per_turn,
+                **({"tool_calls": lim.max_tool_calls - st["tool_calls"]}
+                   if lim.max_tool_calls is not None else {}),
                 "repairs": lim.max_repairs - st["repairs"],
                 "seconds": max(0, int(st["deadline"] - self.clock())),
             },
@@ -359,13 +367,17 @@ class Job:
         st, lim = self.state, self.spec.limits
         calls = reply.calls
         if not any(e.get("turn") == turn_id and e["role"] == "assistant" for e in st["history"]):
-            remaining = lim.max_tool_calls - st["tool_calls"]
-            if len(calls) > remaining:
+            cap = lim.max_tool_calls_per_turn
+            legacy = lim.max_tool_calls
+            allowance = cap if legacy is None else min(cap, legacy - st["tool_calls"])
+            if len(calls) > allowance:
+                kind = "max_tool_calls_per_turn" if len(calls) > cap else "max_tool_calls"
                 st["history"].append(self._assistant_entry(turn_id, reply))
                 for c in calls:
                     self._record(turn_id, c, "undispatched", "not dispatched: batch exceeds the remaining call allowance")
-                self.finish("limit_exhausted", kind="max_tool_calls",
-                            message=f"batch of {len(calls)} calls exceeds the {remaining} remaining; none were dispatched")
+                self.finish("limit_exhausted", kind=kind,
+                            message=f"batch of {len(calls)} calls exceeds this turn's allowance of {allowance}; "
+                                    "none were dispatched")
                 return False
             st["history"].append(self._assistant_entry(turn_id, reply))
             self.save()

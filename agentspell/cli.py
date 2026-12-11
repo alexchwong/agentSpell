@@ -84,7 +84,7 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--capability", action="append", metavar="MODULE:ATTR", help="import Capability objects")
     p.add_argument("--output-schema", metavar="FILE", help="JSON Schema file: require a JSON final answer")
     p.add_argument("--local-only", action="store_true")
-    for k in ("max_turns", "max_tool_calls", "max_repairs", "max_tool_result_chars"):
+    for k in ("max_turns", "max_tool_calls_per_turn", "max_repairs", "max_tool_result_chars"):
         p.add_argument("--" + k.replace("_", "-"), dest=k, type=int)
     p.add_argument("--max-seconds", dest="max_seconds", type=float)
 

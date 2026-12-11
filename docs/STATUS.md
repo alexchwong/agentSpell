@@ -44,10 +44,10 @@ A gate is observed, not inferred. Record the candidate SHA, ZIP digest, host and
 | G3 Self, paired skill qualification | Phone-accessible host, reviewer without/with `quote-evidence`, 0 owner interventions | ✅ `af35414`, 2026-12-02, ChatGPT GPT-6.2 sandbox |
 | G4 Installed `audit-quotes` | Bare `audit-quotes` in a finished job directory on a real host | ✅ `af35414`, same trial (closes the `99223de` handover defect) |
 | G5 Self recovery, live | Interrupt + `show` resume, duplicate reply, reply after Stop; one dispatch per accepted call | ✅ `1adc58f`, 2026-12-02, ChatGPT GPT-6.2 sandbox: A lost context → `show` → succeeded; B duplicate → notice, no dispatch; C after Stop → exit 3, cancelled, no t2 dispatch; intents = done records in all jobs; 0 owner interventions |
-| G6 API, paired | OpenRouter, same reviewer/evidence/grant, without/with skill (`tools/qualify.py api`) | ⬜ owner (credential) |
-| G7 Developer example | `examples/harness.py` from a clean project: two reviews, then critique of the first | ⬜ owner (credential) |
+| G6 API, paired | OpenRouter, same reviewer/evidence/grant, without/with skill (`tools/qualify.py api`) | Not passed on `759f607`; see OpenRouter trials below |
+| G7 Developer example | `examples/harness.py` from a clean project: two reviews, then critique of the first | Not passed on `759f607`; both reviews exhausted limits |
 | G8 Remote owner experience | Candidate downloaded from GitHub Actions on iPhone, inner ZIP attached to a fresh host | ✅ `1adc58f`, 2026-12-02 (owner-reported download; host verified the 4 artifact files against the artifact's SHA256SUMS; installed MANIFEST byte-identical to the reproduced candidate, ZIP `f446a531…bc31`) |
-| G9 Qualification report | `tools/qualify.py collect` over G5/G6 job directories, recorded here | 🟨 G5 part collected by builder (A, B succeeded; C cancelled by design; quote audits A 7+3, B 6+3, 0 unmatched); API part waits for G6 |
+| G9 Qualification report | `tools/qualify.py collect` over G5/G6 job directories, recorded here | 🟨 Historical G5 evidence and new API attempts recorded; passing G6 and repeated G5 still needed |
 | G10 Merge approval | Owner merges PR #1 after G1–G9 on one candidate | ⬜ owner |
 | G11 Final artifact | `main-package.yml` builds `agentSpell-main-<sha>`; builder compares package payload with the qualified candidate | ⬜ after merge |
 | G12 Publication | Owner approves `publish.yml` for `v0.1.0`; public asset hashes verified | ⬜ after G11 |
@@ -124,3 +124,76 @@ Fixes from that assessment (P1/P2): labels accept ordinary filenames (parenthese
   up to US$10 total. The model ID and provider have not been verified.
   No paid runs were started and the credential was not checked. Run against the replacement
   candidate, not the old artifact. No live gate was marked passed.
+
+### Replacement candidate verification — 2026-12-11
+
+- PR #1 is open at `7a7f99893baa8b0e7c4ed1cc0e34e8b005f82b54`. Run `48701656403`, attempt 1,
+  completed with all 13 jobs green. Downloaded artifact `agentSpell-candidate-pr1-759f607`;
+  verified its outer checksums, inner ZIP and manifest, and checked the tested commit's tree
+  and parent against GitHub. Against `35a2cba`, the verdict is `payload_changed` (`requalify: self`).
+- All nine supplied PDFs passed local extraction checks. The public OpenRouter catalog returned
+  lowercase model ID `qwen/qwen3.8-27b` and a tool-capable `chutes/fp8` route. Neither key
+  validation nor paid inference was performed. G3/G5 and G6/G7 remain unrun for this candidate.
+- At verification, PR #1's latest **Current candidate** comment still named `35a2cba`.
+  The qualification driver checks the announcement against the current head and therefore
+  blocks on this stale comment. No PR comment or gate was changed. The owner account can post
+  the following verified announcement before running the qualification driver:
+
+  **Current candidate → `759f607`**
+
+  | Field | Value |
+  |---|---|
+  | Workflow run | 48701656403, attempt 1 (13/13 jobs green) |
+  | Artifact | `agentSpell-candidate-pr1-759f607` |
+  | Tested commit / tree | `759f6074065fa42c6551b52ad7c8e2c3821482b6` / `eaf927d6255486f7dbcf2d6a8a2f836fb0742ca9` |
+  | PR head | `7a7f99893baa8b0e7c4ed1cc0e34e8b005f82b54` |
+  | ZIP SHA-256 | `d07f0f5a76d482c861e15009ca1dfb64326db381e8756e477ba7752341c92420` |
+
+  Payload comparison against `35a2cba`: `payload_changed` (self). Repeat G3 and G5; do not merge
+  on the strength of CI alone.
+
+### OpenRouter trials on `759f607` — 2026-12-11
+
+Ran the installed candidate on Linux x86_64 / Python 3.13.13, using the nine owner-supplied PDFs,
+model `qwen/qwen3.8-27b`, and the shipped limits. The replacement candidate announcement was
+posted on PR #1 (comment `7608237942`). No separate credential check or account-setting change
+was made. Full job evidence stays in the private workspace
+`/tmp/agentspell-live-759f607.cNTRIbcP/`; do not commit it.
+
+| Attempt | Pinned provider | G6 baseline | G6 with quote-evidence |
+|---|---|---|---|
+| 1 | `chutes/fp8` | HTTP 404, zero-data-retention guardrail excluded route, 0 turns | Same route rejection, 0 turns |
+| 2 | `near-ai/fp8` | Turn limit, 12 turns / 24 calls | Tool-call limit, 7 turns / 23 calls |
+| 3 | `deepinfra/fp8` | Succeeded, 5 turns / 21 calls; 2 exact quotes and 3 unmatched | Turn limit, 12 turns / 24 calls; no completed answer |
+
+Attempt 3 matched the paired-run controls, but G6 requires both variants to succeed and the skill
+run to supply matching quotes. **G6 did not pass.** Recorded G6 model-turn charges total US$0.04784;
+the unmodified G7 harness does not report cost, so this is not a billing total.
+
+**G7 did not pass.** Ran the shipped harness separately in an empty project on `deepinfra/fp8`.
+Both independent reviews returned `limit_exhausted`; the first hit the tool-call limit and the
+critique was not reached. No passing G6/G7 evidence was recorded. The next decision is whether to
+authorize a different model; do not loosen the shipped limits to obtain a pass. G3/G5 are separate
+self-route trials and were not repeated in this run.
+
+### Per-turn tool cap and OpenRouter rerun — 2026-12-11
+
+- Owner requested 20 tool calls per model turn rather than 24 per run, with the 12-model-turn
+  default unchanged. The shared runner rejects oversized batches before dispatch; it keeps
+  counting total tool calls for reporting. Updated CLI, self request metadata, the workbench,
+  and migration notes. Existing self jobs retain their original cumulative budget.
+- Verified on Linux x86_64 / Python 3.13.13: 101 offline tests, installed-package smoke, and ZIP
+  asset checksums passed. The rerun used the installed local dev ZIP built from the working
+  tree at `7a7f998`, SHA-256 `018f05e306a6f8ef969655aa4dd98277bd09ec10c155c239e122b25305601171`,
+  with the same nine inputs and `qwen/qwen3.8-27b` pinned to `deepinfra/fp8`.
+- **G6 procedure passed on the local build.** Baseline: 11 turns, 36 calls, 4 exact + 1 normalised
+  quote matches, 8 unmatched. With quote-evidence: 7 turns, 22 calls, 11 normalised matches,
+  7 unmatched. The shipped checker confirmed all pair controls. Quote matching does not establish
+  that a quote supports a finding. G6 rerun reported US$0.05898; G7 provides no cost telemetry.
+- **G7 procedure passed on the local build.** Both independent reviews and the critique
+  succeeded. Both reviews saw only the papers; the critique also saw the first review's run ID.
+  Full evidence remains private at `/tmp/agentspell-turn-cap.yGrCmUoA/`.
+- No changes were committed or pushed. The dev ZIP is not a GitHub candidate, and the artifact
+  comparison against `759f607` returned `payload_changed` (API, self, workbench). Build a fresh
+  PR candidate, compare it with the tested ZIP before carrying forward the API evidence, and
+  repeat G3/G5 on the replacement candidate. No release gate was marked passed by this dev run.

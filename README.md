@@ -100,7 +100,9 @@ A host registers `Capability(name, description, parameters, func, scope)`. `para
 
 `RunResult` has `run_id`, `status` (`succeeded`, `failed`, `cancelled`, `timed_out`, `limit_exhausted`, `interrupted`, or `waiting` for self), `text` or `value`, `partial`, `error`, every tool call in `outputs`, `usage` and `cost` (`None` unless every turn reported them), counters, the agent and skill identities with SHA-256 digests, and events.
 
-`Limits(max_turns=12, max_tool_calls=24, max_repairs=2, max_seconds=1800, max_tool_result_chars=8000)` bounds a run; self jobs default to 7200 seconds. A batch larger than the remaining allowance dispatches nothing. Exhaustion returns completed outputs and any unfinished text as partial, without a wrap-up call.
+`Limits(max_turns=12, max_tool_calls_per_turn=20, max_repairs=2, max_seconds=1800, max_tool_result_chars=8000)` bounds a run; self jobs default to 7200 seconds. Each model reply has a fresh tool-call allowance. An oversized batch dispatches nothing. Exhaustion returns completed outputs and any unfinished text as partial, without a wrap-up call.
+
+Migration from earlier 0.1.0 candidates: use `--max-tool-calls-per-turn` instead of `--max-tool-calls` for new CLI jobs. Self request consumers should read `remaining.tool_calls_per_turn` for the batch cap; `remaining.tool_calls` is only present for jobs with a cumulative budget. Existing saved self jobs preserve their original cumulative budget. Python callers can still explicitly opt into one with `Limits(max_tool_calls=...)`.
 
 `local_only=True` withholds external and unknown-destination tools. On the API route it refuses any binding not declared `local=True` (OpenRouter never qualifies) before sending. On `self` it means *keep within this host*: choosing the host approves it for the run. agentSpell relies on caller declarations: it cannot inspect a host's inference routing or certify data residency.
 

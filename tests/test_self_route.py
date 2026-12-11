@@ -351,3 +351,15 @@ def test_cli_result_progress_is_read_only_and_stop_acknowledges(tmp_path):
     assert refused.returncode == 3
     result = _cli(jd, "result", "--no-events")
     assert result.returncode == 1 and json.loads(result.stdout)["status"] == "cancelled"
+
+
+def test_self_tool_allowance_is_fresh_for_each_reply(tmp_path, paper):
+    jd = tmp_path / "job"
+    ex = start_self(REVIEWER, "Review", job_dir=jd, context=[paper], grant=["read_excerpt"],
+                    limits=Limits(max_tool_calls_per_turn=1))
+    for _ in range(2):
+        assert ex.request["remaining"]["tool_calls_per_turn"] == 1
+        assert "tool_calls" not in ex.request["remaining"]
+        ex = advance_self(jd, {"run_id": ex.run_id, "turn_id": ex.request["turn_id"], "type": "tool_calls",
+                              "calls": [{"name": "read_excerpt", "arguments": {"source": paper.label}}]})
+    assert json.loads((jd / "state.json").read_text())["tool_calls"] == 2
