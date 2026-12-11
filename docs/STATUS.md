@@ -238,3 +238,13 @@ self-route trials and were not repeated in this run.
   It requires a PR and all 13 release checks, blocks force pushes and deletion, and has no
   bypass actors. It requires zero review approvals for the single-maintainer repository.
   The former deployment environment requirement is superseded. G10–G12 are not complete.
+
+### Post-merge verification failure — 2026-12-11
+
+- The owner merged PR #1 as `283b31f` (G10). Run `48713641127` passed all eight test jobs and
+  built `agentSpell-main-283b31f`. `verify-release` failed because the candidate run API returned
+  an empty `pull_requests` list after merge. The publish job did not run.
+- The verifier now uses the candidate ZIP's PR, head and run provenance plus the tested commit's
+  tree and ordered parents rather than that API list. A read-only replay on the exact failed-run
+  artifact passed G11 with `provenance_only` against candidate `30b60ea` (run `48712581573`).
+  All 110 local tests passed. The fix has not run on `main`; G12 remains open.

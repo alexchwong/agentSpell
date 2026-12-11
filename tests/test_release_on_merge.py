@@ -15,7 +15,7 @@ def release(monkeypatch):
     return release_on_merge
 
 
-@pytest.mark.parametrize("mismatch", [None, "tree", "missing check", "payload"])
+@pytest.mark.parametrize("mismatch", [None, "tree", "parents", "missing check", "payload"])
 def test_compare_qualified_pr_before_release(release, monkeypatch, tmp_path, mismatch):
     merge, base, head, tested, tree = (c * 40 for c in "abcde")
     parents = [{"sha": base}, {"sha": head}]
@@ -32,10 +32,11 @@ def test_compare_qualified_pr_before_release(release, monkeypatch, tmp_path, mis
 """}]}
     jobs = sorted(release.required_checks())
     responses = {f"git/commits/{merge}": {"parents": parents, "tree": {"sha": tree}},
-                 f"git/commits/{tested}": {"parents": parents, "tree": {"sha": tree}},
+                 f"git/commits/{tested}": {"parents": parents[::-1] if mismatch == "parents" else parents,
+                                             "tree": {"sha": tree}},
                  f"commits/{merge}/pulls?per_page=100": [pr],
                  f"actions/runs/{run}": {"path": ".github/workflows/pr-release-checks.yml", "event": "pull_request",
-                                         "head_branch": "devel", "head_sha": head, "conclusion": "success", "pull_requests": [pr]},
+                                         "head_branch": "devel", "head_sha": head, "conclusion": "success", "pull_requests": []},
                  f"actions/runs/{run}/jobs?filter=latest&per_page=100": {"jobs": [
                      {"name": n, "conclusion": "success"} for n in (jobs[:-1] if mismatch == "missing check" else jobs)]}}
     monkeypatch.setattr(release, "api", lambda r, p: responses[p])
@@ -60,7 +61,7 @@ def test_compare_qualified_pr_before_release(release, monkeypatch, tmp_path, mis
     monkeypatch.setattr(release, "verify_bundle", verify)
     args = (repo, merge, tree, "1.2.3", final, tmp_path / "candidate")
     if mismatch:
-        with pytest.raises(ValueError, match={"tree": "head and tree", "missing check": "all release checks",
+        with pytest.raises(ValueError, match={"tree": "head and tree", "parents": "tree and parents", "missing check": "all release checks",
                                               "payload": "payload differs"}[mismatch]):
             release.verify_candidate(*args)
     else:

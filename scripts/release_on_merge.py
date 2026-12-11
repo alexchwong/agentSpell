@@ -45,8 +45,9 @@ def verify_candidate(repo, commit, tree, version, final_zip, download_dir):
     require((run["path"], run["event"], run["head_branch"], run["head_sha"], run["conclusion"]) == (
         ".github/workflows/pr-release-checks.yml", "pull_request", "devel", head, "success"),
         "qualified run is not the successful PR release workflow for this head")
-    require(any(p["number"] == number and p["head"]["sha"] == head and p["base"]["sha"] == parents[0]
-                for p in run["pull_requests"]), "qualified run is not associated with the merged PR and base")
+    # Actions can return an empty pull_requests list after merge. Bind the run to
+    # the PR using the verified ZIP's PR/run/head provenance and the tested commit
+    # using its tree and ordered parents below, not that mutable API association.
     jobs = api(repo, f"actions/runs/{run_id}/jobs?filter=latest&per_page=100")["jobs"]
     require({j["name"] for j in jobs if j["conclusion"] == "success"} >= required_checks(),
             "qualified run did not pass all release checks")
