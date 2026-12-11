@@ -9,15 +9,17 @@ unless `docs/STATUS.md` records an owner decision.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-python -m pip install pytest "modelSpell @ https://github.com/alexchwong/modelSpell/releases/download/v0.4.1/modelspell-0.4.1-py3-none-any.whl#sha256=53c6ae74d758c0ae25fa52ace5c334424a6e52a85725f0f85bb7b4c4f4bec68c"
-python -m pip install -e .
+python scripts/build_release.py --kind dev --smoke    # verified dependency wheel + ZIP + smoke
+python -m pip install --no-index --find-links dist -e .
+python -m pip install pytest
 python -m pytest                                      # offline: no network, no credentials
-python scripts/build_release.py --kind dev --smoke    # wheel + offline ZIP + installed-CLI smoke
 ```
 
-Work only in `.venv`; run `python -m pytest`, never bare `pytest`. `pip install -e .` needs no
-build requirements: `pyproject.toml` points at the standard-library backend
-`_build/agentspell_build.py`, which defines the package metadata (summary, dependency pin,
+The editable install uses agentSpell's dependency pin to select the modelSpell wheel from `dist/`.
+The release builder fetches and verifies that wheel using `release/modelspell.lock.json` before
+placing it there. Work only in `.venv`; run `python -m pytest`, never bare `pytest`.
+`pip install -e .` needs no build requirements: `pyproject.toml` points at the standard-library
+backend `_build/agentspell_build.py`, which defines the package metadata (summary, dependency pin,
 console script). `agentspell/_version.py` is the only version source.
 
 ## Documentation ownership and placement
@@ -153,17 +155,17 @@ Review quote relevance separately from text matching, combine the verified API s
 existing self evidence for G9, and record only summaries and digests in STATUS and the PR. The
 driver does not tick gates or edit GitHub.
 
-`audit` produces `settings.json` with visible rules/checks and deployment settings. A missing or
-unreadable environment is not proof of absence; confirm it in GitHub settings. The owner configures
-protection, makes the CLI follow-up decision, and merges with a merge commit without deleting `devel`.
+`audit` produces `settings.json` with visible protection rules and required checks. The owner
+merges only after qualification, using a merge commit and keeping `devel`. This is the only
+release approval; no deployment environment or manual workflow dispatch is required.
 
-After the owner's merge, use the **actual qualified** candidate ZIP and its recorded digest:
+`main-package` verifies the exact final artifact against the current-head candidate announced by
+the owner account before publishing. For independent post-merge verification, use the **actual
+qualified** candidate ZIP and its recorded digest:
 
 ```bash
 .venv/bin/python scripts/owner_checks.py final --work "$WORK/final-1" \
     --qualified-zip "$QUALIFIED_ZIP" --qualified-sha256 "$QUALIFIED_SHA256"
-# Only after reviewing a passing final.json: owner dispatches publish and approves release.
-# After publication:
 .venv/bin/python scripts/owner_checks.py public --work "$WORK/public-1" \
     --final-report "$WORK/final-1/final.json"
 ```
@@ -188,10 +190,11 @@ self job and a bare `audit-quotes` through the installed CLI.
 A gate is observed, not inferred, and recorded in `docs/STATUS.md` with candidate SHA, ZIP
 digest, host, platform and date. v0.1.0 ships only when, on one candidate: CI and reproducibility
 pass; self is qualified without and with the worker skill and through recovery (interrupt and
-resume, duplicate, after Stop) on a phone-accessible host with zero owner interventions; the
+resume, duplicate, after Stop) on a compatible assistant host with zero owner interventions; the
 paired OpenRouter API trial and the developer example pass; the qualification report is
-recorded; and the owner approves the merge. After merge the final artifact is verified, and the
-owner separately approves publication. Owner procedure: `docs/owner_release_guide.pdf`.
+recorded; and the owner merges the qualified PR. The workflow verifies the final artifact before
+it publishes automatically. Phone orchestration is optional. See `docs/STATUS.md` for the release
+ledger and owner decisions; the second-edition PDF guide describes the superseded manual flow.
 
 ## Versioning and releases
 
@@ -199,8 +202,7 @@ owner separately approves publication. Owner procedure: `docs/owner_release_guid
 |---|---|---|
 | `ci.yml` | push to `devel` | pytest on Linux (3.10–3.13) and macOS (3.10, 3.13); package smoke |
 | `pr-release-checks.yml` | PR into `main` | tests on Linux/macOS × 3.10–3.13; candidate ZIP + smoke + artifact check; install matrix with byte-identical rebuild; uploads `agentSpell-candidate-pr<N>-<sha>` |
-| `main-package.yml` | push to `main` | tests; final ZIP from the event SHA + smoke + check; uploads `agentSpell-main-<sha>` |
-| `publish.yml` | manual, owner approval (`release` environment) | promotes the verified `main-package` artifact of a named run to GitHub Release `v<version>` without rebuilding; verifies public asset hashes |
+| `main-package.yml` | push to `main` | tests; builds and uploads `agentSpell-main-<sha>` once; checks final payload against the qualified PR candidate; publishes an unreleased version from those exact files and verifies tag and public assets |
 
 Final artifact checksums can differ from the qualified candidate because the merge commit is
 recorded in the manifest; compare payloads with `scripts/compare_artifacts.py` and repeat only

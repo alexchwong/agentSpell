@@ -73,6 +73,17 @@ def test_unsafe_archive_member_rejected_before_extraction(owner, tmp_path):
         owner["verify_zip"](path, "candidate", {})
 
 
+def test_audit_rejects_missing_required_status_checks(owner, monkeypatch, tmp_path):
+    audit = owner["audit"]
+    rules = [{"type": "deletion"}, {"type": "non_fast_forward"},
+             {"type": "pull_request", "parameters": {"required_approving_review_count": 0}},
+             {"type": "required_status_checks", "parameters": {"required_status_checks": [
+                 {"context": name} for name in owner["required_checks"]() - {"candidate"}]}}]
+    monkeypatch.setitem(audit.__globals__, "api", lambda _: rules)
+    assert not audit(None, tmp_path)
+    assert json.loads((tmp_path / "settings.json").read_text())["missing_status_checks"] == ["candidate"]
+
+
 @pytest.mark.parametrize("changed", [False, True])
 def test_final_requires_compatible_payload(owner, monkeypatch, tmp_path, changed):
     final = owner["final"]

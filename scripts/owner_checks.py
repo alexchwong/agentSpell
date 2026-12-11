@@ -65,13 +65,13 @@ def required_checks():
         f"install-matrix ({os}, {v})" for os in ("ubuntu-latest", "macos-latest") for v in ("3.10", "3.13")}
 
 
-def candidate_announcement(pr):
-    require((pr["state"], pr["headRefName"], pr["baseRefName"]) == ("OPEN", "devel", "main"),
-            "expected open devel → main release PR")
+def candidate_announcement(pr, *, number=PR, repo=REPO, state="OPEN"):
+    require((pr["state"], pr["headRefName"], pr["baseRefName"]) == (state, "devel", "main"),
+            f"expected {state.lower()} devel → main release PR")
     comments = [c for c in pr["comments"] if re.match(r"^\s*[#* ]*Current candidate\b", c["body"], re.I)]
     require(bool(comments), "no Current candidate announcement; ask the builder to record one")
     newest = max(comments, key=lambda c: c["createdAt"])
-    require(newest["author"]["login"] == REPO.split("/")[0], "newest announcement is not from the owner account")
+    require(newest["author"]["login"] == repo.split("/")[0], "newest announcement is not from the owner account")
 
     def field(name, pattern):
         matches = re.findall(rf"^\|\s*{re.escape(name)}\s*\|\s*{pattern}[^|\n]*\|", newest["body"], re.M)
@@ -83,12 +83,12 @@ def candidate_announcement(pr):
     commit, tree = field("Tested commit / tree", rf"`({HEX}{{40}})`\s*/\s*`({HEX}{{40}})`")
     run = field("Workflow run", r"([0-9]+)\b")
     artifact = field("Artifact", r"`([A-Za-z0-9-]+)`")
-    require(artifact == f"agentSpell-candidate-pr{PR}-{commit[:7]}", "unexpected candidate artifact name")
+    require(artifact == f"agentSpell-candidate-pr{number}-{commit[:7]}", "unexpected candidate artifact name")
     return {"commit": commit, "tree": tree, "pr_head_sha": head, "run_id": run, "artifact": artifact,
             "sha256": field("ZIP SHA-256", rf"`({HEX}{{64}})`")}
 
 
-def verify_zip(path, kind, expected):
+def verify_zip(path, kind, expected, *, version=VERSION):
     actual = digest(path)
     require(actual == expected.get("sha256", actual), "ZIP digest does not match the expected SHA-256")
     with zipfile.ZipFile(path) as archive:
@@ -98,7 +98,7 @@ def verify_zip(path, kind, expected):
             and "\\" not in n for n in names), "unsafe or duplicate member in release ZIP")
         manifest = json.loads(archive.read("agentspell/MANIFEST.json"))
     provenance = manifest["source"]
-    require(manifest["version"] == VERSION and provenance["kind"] == kind, "wrong release version or build kind")
+    require(manifest["version"] == version and provenance["kind"] == kind, "wrong release version or build kind")
     for key in ("commit", "tree", "pr_head_sha", "workflow_run", "pr_number"):
         if key in expected:
             require(provenance.get(key) == expected[key], f"ZIP manifest {key} mismatch")
@@ -122,10 +122,10 @@ def verify_assets(directory):
     return entries
 
 
-def verify_bundle(directory, kind, expected):
+def verify_bundle(directory, kind, expected, *, version=VERSION):
     assets = verify_assets(directory)
-    path = directory / f"agentspell-{VERSION}-{expected['commit'][:7]}.zip"
-    manifest = verify_zip(path, kind, expected)
+    path = directory / f"agentspell-{version}-{expected['commit'][:7]}.zip"
+    manifest = verify_zip(path, kind, expected, version=version)
     with zipfile.ZipFile(path) as archive:
         require(archive.read("agentspell/MANIFEST.json") == (directory / "MANIFEST.json").read_bytes(),
                 "outer and inner manifests differ")
@@ -325,27 +325,15 @@ def audit(args, work):
     pr_rules = [r for r in rules if r["type"] == "pull_request"]
     checks = {c["context"] for r in rules if r["type"] == "required_status_checks"
               for c in r["parameters"]["required_status_checks"]}
-    result = process(["gh", "api", f"repos/{REPO}/environments/release"])
-    env = json.loads(result.stdout) if result.returncode == 0 else None
-    reviewers = [r for r in (env or {}).get("protection_rules", []) if r["type"] == "required_reviewers"]
-    branch_policy = (env or {}).get("deployment_branch_policy") or {}
-    branch_rules = api("environments/release/deployment-branch-policies?per_page=100")["branch_policies"] \
-        if branch_policy.get("custom_branch_policies") else []
     report = {
         "non_deletion_rule": "deletion" in kinds,
         "non_force_push_rule": "non_fast_forward" in kinds,
         "pull_request_rule_with_zero_approvals": bool(pr_rules) and all(
             r["parameters"]["required_approving_review_count"] == 0 for r in pr_rules),
         "missing_status_checks": sorted(required_checks() - checks),
-        "release_environment": "visible" if env else "not found or unreadable",
-        "owner_reviewer": any(not r.get("prevent_self_review") and any(
-            u["type"] == "User" and u["reviewer"].get("login") == REPO.split("/")[0] for u in r["reviewers"])
-            for r in reviewers),
-        "main_only_branch_policy": len(branch_rules) == 1 and branch_rules[0]["name"] == "main"
-        and branch_rules[0].get("type") == "branch",
     }
     save(work, "settings.json", report)
-    return all(not v if k == "missing_status_checks" else v for k, v in report.items() if k != "release_environment")
+    return all(not v if k == "missing_status_checks" else v for k, v in report.items())
 
 
 def main():

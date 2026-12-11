@@ -39,18 +39,18 @@ A gate is observed, not inferred. Record the candidate SHA, ZIP digest, host and
 
 | Gate | Requirement | State |
 |---|---|---|
-| G1 CI | PR checks green on the candidate (tests Linux/macOS × 3.10–3.13, candidate build, offline install matrix, installed-CLI smoke) | ✅ `af35414`, run 46822457428 |
-| G2 Reproducible artifact | Candidate rebuilt byte-identical on macOS/Linux × 3.10/3.13 and outside CI | ✅ `af35414` ZIP `2cdf8e9c…7252` |
-| G3 Self, paired skill qualification | Phone-accessible host, reviewer without/with `quote-evidence`, 0 owner interventions | ✅ `af35414`, 2026-12-02, ChatGPT GPT-6.2 sandbox |
-| G4 Installed `audit-quotes` | Bare `audit-quotes` in a finished job directory on a real host | ✅ `af35414`, same trial (closes the `99223de` handover defect) |
-| G5 Self recovery, live | Interrupt + `show` resume, duplicate reply, reply after Stop; one dispatch per accepted call | ✅ `1adc58f`, 2026-12-02, ChatGPT GPT-6.2 sandbox: A lost context → `show` → succeeded; B duplicate → notice, no dispatch; C after Stop → exit 3, cancelled, no t2 dispatch; intents = done records in all jobs; 0 owner interventions |
-| G6 API, paired | OpenRouter, same reviewer/evidence/grant, without/with skill (`tools/qualify.py api`) | Not passed on `759f607`; see OpenRouter trials below |
-| G7 Developer example | `examples/harness.py` from a clean project: two reviews, then critique of the first | Not passed on `759f607`; both reviews exhausted limits |
-| G8 Remote owner experience | Candidate downloaded from GitHub Actions on iPhone, inner ZIP attached to a fresh host | ✅ `1adc58f`, 2026-12-02 (owner-reported download; host verified the 4 artifact files against the artifact's SHA256SUMS; installed MANIFEST byte-identical to the reproduced candidate, ZIP `f446a531…bc31`) |
-| G9 Qualification report | `tools/qualify.py collect` over G5/G6 job directories, recorded here | 🟨 Historical G5 evidence and new API attempts recorded; passing G6 and repeated G5 still needed |
+| G1 CI | PR checks green on the candidate (tests Linux/macOS × 3.10–3.13, candidate build, offline install matrix, installed-CLI smoke) | ✅ `887dc0f`, all 13 jobs in run `48708153917` |
+| G2 Reproducible artifact | Candidate rebuilt byte-identical on macOS/Linux × 3.10/3.13 and outside CI | ✅ `887dc0f`; CI matrix and local rebuild matched |
+| G3 Self, paired skill qualification | Compatible assistant host, reviewer without/with `quote-evidence`, 0 owner interventions | ✅ `887dc0f`, paired desktop runs |
+| G4 Installed `audit-quotes` | Bare `audit-quotes` in a finished job directory on a real host | ✅ `887dc0f`, both G3 jobs |
+| G5 Self recovery, live | Lost request + `show` resume, duplicate reply, read-only progress, reply after Stop; one dispatch per accepted call | ✅ `887dc0f`, desktop recovery scenarios |
+| G6 API, paired | OpenRouter, same reviewer/evidence/grant, without/with skill (`tools/qualify.py api`) | ✅ `887dc0f`; carried forward from live-tested dev ZIP (`provenance_only`) |
+| G7 Developer example | `examples/harness.py` from a clean project: two reviews, then critique of the first | ✅ `887dc0f`; carried forward from the same dev ZIP |
+| G8 Remote owner experience | Historical phone download and attachment trial; no repeat required | ✅ `1adc58f`, 2026-12-02 (owner-reported download; host verified the four files and installed manifest) |
+| G9 Qualification report | `tools/qualify.py collect` over successful self and API job directories, with cancellation and read-only evidence recorded separately | ✅ `887dc0f`, combined report verified |
 | G10 Merge approval | Owner merges PR #1 after G1–G9 on one candidate | ⬜ owner |
-| G11 Final artifact | `main-package.yml` builds `agentSpell-main-<sha>`; builder compares package payload with the qualified candidate | ⬜ after merge |
-| G12 Publication | Owner approves `publish.yml` for `v0.1.0`; public asset hashes verified | ⬜ after G11 |
+| G11 Final artifact | `main-package` builds `agentSpell-main-<sha>` and verifies it against the merged PR's qualified candidate | ⬜ after merge |
+| G12 Publication | `main-package` publishes `v0.1.0` after G11 and verifies the tag and all five public assets | ⬜ after G11 |
 | Optional | Local LM Studio API run (`--endpoint lmstudio`) | ⬜ pending, not required |
 
 ## Phone trial input (M3)
@@ -76,8 +76,13 @@ Fixes from that assessment (P1/P2): labels accept ordinary filenames (parenthese
 
 ## Open items and owner decisions
 
-- Open qualification: repeat G3 and G5 on the CLI-fix candidate; then record G6, G7, updated G9,
-  and G10–G12. Earlier self observations above apply to the named historical candidates only.
+- **Owner decision (2026-12-11):** phone orchestration was a temporary constraint while the owner
+  had no computer access. A compatible desktop host qualifies. Keep the historical G8 record;
+  no phone repeat is required. This does not waive the self tests or merge and publication approvals.
+- **Owner decision:** merging the qualified PR is the only release approval. No `release`
+  environment or manual dispatch. Keep `main` protection and automate G11–G12 after merge.
+- Candidate `887dc0f` is qualified. The workflow change needs fresh PR CI and a comparison
+  against that qualified ZIP before merge. Do not merge using the old workflow.
 - **Owner decision (2026-12-11): fix both CLI issues before 0.1.0 and repeat G3/G5.** `result`
   now reports read-only progress for an unfinished self job, and `stop` exits 0 when it records
   Stop. A terminal cancelled `result` still exits 1. This supersedes the deferral recommendation
@@ -197,3 +202,39 @@ self-route trials and were not repeated in this run.
   comparison against `759f607` returned `payload_changed` (API, self, workbench). Build a fresh
   PR candidate, compare it with the tested ZIP before carrying forward the API evidence, and
   repeat G3/G5 on the replacement candidate. No release gate was marked passed by this dev run.
+
+### Replacement qualification on `887dc0f` — 2026-12-11
+
+- Run `48708153917`: 13/13 successful on PR head `75d7b6081e0dc227d4142d9371dc7a0a2688a2b1`.
+  Verified the downloaded bundle and GitHub's tested commit `887dc0f76b2bee43175600952467f54209f6f4ab`,
+  tree `805939be8c30c0c7f190c10fc18c42ab665d27fe`, and its parent. Rebuilt the ZIP byte-identically
+  outside CI on Linux x86_64 / Python 3.13.13. Fresh candidate preflight passed, including an offline
+  install and local validation of all nine inputs. ZIP SHA-256:
+  `51a3e3fe17d65a584928665f8995d870b32b7b2dcca0b95f08e4c7a7cc70d726`.
+- Compared that exact CI ZIP against the live-tested dev ZIP recorded above: `provenance_only`,
+  no requalification indicated between those two builds. Only `MANIFEST.json` and `SHA256SUMS`
+  differ. G6/G7 carry forward to `887dc0f`; no paid calls or key checks were made. PR #1's
+  replacement announcement is comment `7609255814`.
+- **G3/G4:** Cline in VS Code, Linux x86_64, Python 3.13.13; installed candidate CLI, same nine
+  inputs, same reviewer and grant, zero owner interventions. Baseline `run-20261211T040036Z-212f69`
+  and skill `run-20261211T040036Z-ba424f` both succeeded in two turns, with four dispatches and no
+  repairs each. Final `advance`, `result` and bare `audit-quotes` exited 0 in both jobs. Baseline:
+  zero detected quotes; skill: three normalised matches, zero unmatched. Matching confirms the
+  quoted text was delivered; relevance was reviewed separately.
+- **G5:** Lost request `run-20261211T040036Z-0f75aa` resumed via `show` (exit 0) and succeeded.
+  Duplicate reply `run-20261211T040036Z-15952a` exited 0 with no added dispatch and then succeeded.
+  Both jobs had four dispatches, three normalised quotes and zero unmatched. In
+  `run-20261211T040036Z-4b7845`, `stop` exited 0, late `advance` exited 3, and cancelled `result`
+  exited 1; dispatch count stayed at four. Unfinished `result` exited 0 and reported `waiting`
+  without changing any job-file digest in `run-20261211T040424Z-867f87` (zero dispatches).
+  Zero owner interventions. Lost-request recovery simulated loss of the request output, not a
+  host restart or a mid-dispatch crash.
+- **G9:** Shipped `collect` exited 0 over four successful self jobs and the carried-forward API
+  pair. It confirmed matching reviewer, tools, output contract and limits between paired runs,
+  and skill instructions only when selected. Shipped `check` exited 0 (`G6: PASS`). Combined
+  report SHA-256: `71a2f1d4fe9c98345326b6760d6c02e83f2961c708b80bee454e83b0b8bf5f4c`.
+  Raw job directories, reports and paper excerpts remain private.
+- **B1 branch protection:** GitHub confirms active ruleset `29254523` protects only `main`.
+  It requires a PR and all 13 release checks, blocks force pushes and deletion, and has no
+  bypass actors. It requires zero review approvals for the single-maintainer repository.
+  The former deployment environment requirement is superseded. G10–G12 are not complete.

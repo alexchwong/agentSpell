@@ -1,8 +1,7 @@
 name: main-package
 
-# Every push to main (the owner's merge of the qualified PR) rebuilds and verifies the final
-# wheel and offline ZIP once, from the exact event SHA, and uploads them as an Actions artifact.
-# Nothing here publishes a GitHub Release or tag; publication is a separate owner approval.
+# The owner's merge authorizes publication. Build once from the event SHA; verification
+# must succeed before the write-enabled job can promote those exact files.
 on:
   push:
     branches: [main]
@@ -31,6 +30,8 @@ jobs:
   package:
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.meta.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,3 +61,57 @@ jobs:
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 90
+
+  verify-release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      checksums: ${{ steps.verify.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: dist
+      - name: Verify final artifact against the qualified PR candidate
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release_on_merge.py verify dist
+
+  publish:
+    needs: [package, verify-release]
+    if: needs.verify-release.outputs.checksums != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: dist
+      - name: Publish and verify the tag and all public assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_CHECKSUMS: ${{ needs.verify-release.outputs.checksums }}
+        run: python scripts/release_on_merge.py publish dist --verified-checksums "$VERIFIED_CHECKSUMS"
